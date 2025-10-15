@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "647981639307",
+    "project_id": "uvdex-team5",
+    "storage_bucket": "uvdex-team5.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:647981639307:android:e61f7ac9312865198d168e",
+        "android_client_info": {
+          "package_name": "com.example.uvdex"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBVSHhAKHZgsA4cML_f8hDUpFmD7NMOdm8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
