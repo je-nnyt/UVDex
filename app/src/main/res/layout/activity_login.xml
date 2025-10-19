@@ -105,7 +105,28 @@
             <View
                 android:layout_width="wrap_content"
                 android:layout_height="10dp"/>
+            <RelativeLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp">
 
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Don't have an account?"
+                    android:alpha="0.7"/>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Sign Up"
+                    android:layout_alignParentEnd="true"
+                    android:layout_centerVertical="true"
+                    android:textColor="@color/primary"
+                    android:textStyle="bold"
+                    android:id="@+id/txtSignUp"/>
+
+            </RelativeLayout>
         </LinearLayout>
     </androidx.cardview.widget.CardView>
 
