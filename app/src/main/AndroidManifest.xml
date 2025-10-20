@@ -23,7 +23,10 @@
         <activity
             android:name=".SignUpActivity"
             android:label="SignUpActivity"/>
-
+        <activity
+            android:name=".MainActivity"
+            android:label="MainActivity"/>
     </application>
+
 
 </manifest>
