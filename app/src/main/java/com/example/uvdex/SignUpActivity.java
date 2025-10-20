@@ -6,6 +6,7 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.TextView;
 import android.widget.Toast;
 
 
@@ -24,16 +25,13 @@ import java.util.List;
 import java.util.Map;
 
 public class SignUpActivity extends AppCompatActivity {
-
     private FirebaseAuth mAuth;
     private FirebaseFirestore db;
-
+    TextView loginTxtView;
     EditText usernameEditText;
     EditText emailEditText;
     EditText passwordEditText;
     Button saveBtn;
-
-
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -53,7 +51,12 @@ public class SignUpActivity extends AppCompatActivity {
         usernameEditText=findViewById(R.id.usernameEditTxt);
         emailEditText=findViewById(R.id.emailEditTxt);
         passwordEditText=findViewById(R.id.passwordEditTxt);
+        loginTxtView=findViewById(R.id.txtLogIn);
         saveBtn=findViewById(R.id.saveBtn);
+
+        loginTxtView.setOnClickListener(view->{
+            startActivity(new Intent(SignUpActivity.this,LogIn.class));
+        });
 
         saveBtn.setOnClickListener(view -> {
             String username = usernameEditText.getText().toString();
