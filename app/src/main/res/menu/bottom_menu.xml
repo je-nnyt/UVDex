@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item
+    android:id="@+id/home"
+    android:title="Home"
+    android:icon="@drawable/home_icon"/>
+    <item
+        android:id="@+id/spacer1"
+        android:title=""
+        android:enabled="false"
+        android:icon="@android:color/transparent"/>
+
+    <!-- Another empty spacer if needed -->
+    <item
+        android:id="@+id/spacer2"
+        android:title=""
+        android:enabled="false"
+        android:icon="@android:color/transparent"/>
+    <item
+        android:id="@+id/profile"
+        android:title="Profile"
+        android:icon="@drawable/profile_icon"/>
+
+</menu>

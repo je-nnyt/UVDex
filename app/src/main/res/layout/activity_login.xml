@@ -59,6 +59,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:inputType="textEmailAddress"
+                android:id="@+id/editTextEmail"
                 android:drawableEnd="@drawable/check_icon"/>
             <View
                 android:layout_width="wrap_content"
@@ -73,6 +74,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:inputType="textPassword"
+                android:id="@+id/editTextPassword"
                 android:drawableEnd="@drawable/check_icon"
                 />
             <RelativeLayout
@@ -98,9 +100,11 @@
                 android:layout_width="wrap_content"
                 android:layout_height="10dp"/>
             <com.google.android.material.button.MaterialButton
+                android:id="@+id/login_button"
                 android:layout_width="match_parent"
                 android:layout_height="60dp"
                 android:text="Login"
+
                 app:cornerRadius="32dp"/>
             <View
                 android:layout_width="wrap_content"
