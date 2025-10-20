@@ -7,11 +7,13 @@
     android:id="@+id/SignUp"
     android:orientation="vertical"
     android:padding="16dp">
+
     <RelativeLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="@color/primary"
-        android:alpha="0.7"/>
+        android:alpha="0.7"
+        android:background="@color/primary" />
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -32,12 +34,13 @@
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="382dp"
+            android:layout_height="455dp"
             android:gravity="top"
             android:orientation="vertical"
             android:padding="28dp">
 
             <TextView
+                android:id="@id/SignUp"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Sign Up"
@@ -63,6 +66,7 @@
                 android:textStyle="bold" />
 
             <EditText
+                android:id="@+id/usernameEditTxt"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:inputType="textPersonName" />
@@ -79,6 +83,7 @@
                 android:textStyle="bold" />
 
             <EditText
+                android:id="@+id/emailEditTxt"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:inputType="textEmailAddress" />
@@ -95,9 +100,17 @@
                 android:textStyle="bold" />
 
             <EditText
+                android:id="@+id/passwordEditTxt"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:inputType="textPassword" />
+
+            <Button
+                android:id="@+id/saveBtn"
+                android:layout_width="318dp"
+                android:layout_height="52dp"
+                android:text="save"
+                android:textSize="20sp" />
 
 
         </LinearLayout>

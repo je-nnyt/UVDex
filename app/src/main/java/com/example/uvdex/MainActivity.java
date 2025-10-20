@@ -7,14 +7,17 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+
+import com.google.firebase.FirebaseApp;
 import com.google.firebase.firestore.FirebaseFirestore;
 
 
 public class MainActivity extends AppCompatActivity {
 
+    private FirebaseFirestore db;
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        FirebaseFirestore db;
+
 
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
@@ -24,6 +27,8 @@ public class MainActivity extends AppCompatActivity {
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
             return insets;
         });
+
+        FirebaseApp.initializeApp(this);
 
         // Initialize Firestore instance
         db = FirebaseFirestore.getInstance();

@@ -4,7 +4,8 @@ package com.example.uvdex;
 public class User {
 
     //Attributes
-    private String uid; // unique firebase id
+    private int uid; // unique firebase id
+    private String password;
     private String username;
     private String email;
     private String name;
@@ -13,18 +14,19 @@ public class User {
 
     }
     //Constructors
-    public User(String uid, String username, String email) {
+    public User(int uid, String username, String email, String password) {
         this.uid = uid;
         this.username = username;
         this.email = email;
+        this.password =password;
     }
 
-    public String getUid() {
+    public int getUid() {
         return uid;
     }
 
     //Getter and setters
-    public void setUid(String uid) {
+    public void setUid(int uid) {
         this.uid = uid;
     }
 
@@ -50,5 +52,13 @@ public class User {
 
     public void setName(String name) {
         this.name = name;
+    }
+
+    public String getPassword() {
+        return password;
+    }
+
+    public void setPassword(String password) {
+        this.password = password;
     }
 }
