@@ -7,13 +7,11 @@
     android:id="@+id/SignUp"
     android:orientation="vertical"
     android:padding="16dp">
-
     <RelativeLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:alpha="0.7"
-        android:background="@color/primary" />
-
+        android:background="@color/primary"
+        android:alpha="0.7"/>
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -29,12 +27,12 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_alignParentBottom="true"
-        app:cardCornerRadius="26dp"
-        android:paddingBottom="20dp">
+        app:cardCornerRadius="28dp"
+        android:padding="20dp">
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="480dp"
+            android:layout_height="wrap_content"
             android:gravity="top"
             android:orientation="vertical"
             android:padding="28dp">
@@ -66,9 +64,9 @@
                 android:textStyle="bold" />
 
             <EditText
-                android:id="@+id/usernameEditTxt"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:id="@+id/username"
                 android:inputType="textPersonName" />
 
             <View
@@ -83,9 +81,9 @@
                 android:textStyle="bold" />
 
             <EditText
-                android:id="@+id/emailEditTxt"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:id="@+id/email"
                 android:inputType="textEmailAddress" />
 
             <View
@@ -100,9 +98,9 @@
                 android:textStyle="bold" />
 
             <EditText
-                android:id="@+id/passwordEditTxt"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:id="@+id/password"
                 android:inputType="textPassword" />
 
             <Button
@@ -130,6 +128,18 @@
                 android:textStyle="bold" />
 
 
+            <View
+                android:layout_width="wrap_content"
+                android:layout_height="10dp"/>
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/signup_button"
+                android:layout_width="match_parent"
+                android:layout_height="60dp"
+                android:text="Create account"
+                app:cornerRadius="32dp"/>
+            <View
+                android:layout_width="wrap_content"
+                android:layout_height="10dp"/>
         </LinearLayout>
     </androidx.cardview.widget.CardView>
 
