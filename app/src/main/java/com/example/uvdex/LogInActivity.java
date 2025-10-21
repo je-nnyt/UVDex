@@ -5,7 +5,6 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
@@ -13,10 +12,7 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
-import com.google.firebase.auth.FirebaseAuth;
-import com.google.firebase.firestore.FirebaseFirestore;
-
-public class LogIn extends AppCompatActivity{
+public class LogInActivity extends AppCompatActivity{
     private EditText editTextEmail, editTextPassword;
     private Button buttonLogin;
     private TextView txtSignUp;
@@ -44,7 +40,7 @@ public class LogIn extends AppCompatActivity{
         buttonLogin.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                Intent intent = new Intent(LogIn.this, MainActivity.class);
+                Intent intent = new Intent(LogInActivity.this, MainActivity.class);
                 //this for now as the database is not set yet
                 startActivity(intent);
                // loginUser();
@@ -57,7 +53,7 @@ public class LogIn extends AppCompatActivity{
             @Override
             public void onClick(View v) {
                 // Navigate to sign up activity
-                Intent intent = new Intent(LogIn.this, SignUpActivity.class);
+                Intent intent = new Intent(LogInActivity.this, SignUpActivity.class);
                 startActivity(intent);
             }
         });

@@ -103,12 +103,12 @@
                 android:id="@+id/password"
                 android:inputType="textPassword" />
 
-            <Button
-                android:id="@+id/saveBtn"
-                android:layout_width="322dp"
-                android:layout_height="48dp"
-                android:text="save"
-                android:textSize="20sp" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/signup_button"
+                android:layout_width="match_parent"
+                android:layout_height="60dp"
+                android:text="Create account"
+                app:cornerRadius="32dp" />
 
             <TextView
                 android:id="@+id/textView"
@@ -131,12 +131,7 @@
             <View
                 android:layout_width="wrap_content"
                 android:layout_height="10dp"/>
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/signup_button"
-                android:layout_width="match_parent"
-                android:layout_height="60dp"
-                android:text="Create account"
-                app:cornerRadius="32dp"/>
+
             <View
                 android:layout_width="wrap_content"
                 android:layout_height="10dp"/>
