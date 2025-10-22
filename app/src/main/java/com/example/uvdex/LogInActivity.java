@@ -26,12 +26,16 @@ public class LogInActivity extends AppCompatActivity{
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_login);
-        mAuth = FirebaseAuth.getInstance();
 
-        editTextEmail = findViewById(R.id.editTextEmail);
-        editTextPassword = findViewById(R.id.editTextPassword);
-        buttonLogin = findViewById(R.id.login_button);
-        txtSignUp = findViewById(R.id.txtSignUp);
+        Bundle extras = getIntent().getExtras();
+        if(extras!=null){
+            String logoutMessage = extras.getString("LOGOUT_MESSAGE");
+            if(logoutMessage != null && !logoutMessage.isEmpty()){
+                Toast.makeText(this, logoutMessage, Toast.LENGTH_SHORT).show();
+            }
+        }
+        mAuth = FirebaseAuth.getInstance();
+        initializeTextViews();
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.login), (v, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
@@ -48,6 +52,14 @@ public class LogInActivity extends AppCompatActivity{
                 startActivity(intent);
         });
     }
+
+    private void initializeTextViews() {
+        editTextEmail = findViewById(R.id.editTextEmail);
+        editTextPassword = findViewById(R.id.editTextPassword);
+        buttonLogin = findViewById(R.id.login_button);
+        txtSignUp = findViewById(R.id.txtSignUp);
+    }
+
     private void loginUser() {
         String email = editTextEmail.getText().toString().trim();
         String password = editTextPassword.getText().toString().trim();

@@ -12,6 +12,13 @@
         android:orientation="vertical">
 
         <!-- HOME Title -->
+
+        <Button
+            android:id="@+id/logout"
+            android:layout_width="64dp"
+            android:layout_height="61dp"
+            app:icon="@drawable/logout_button_icon_svg_png_download_12646970" />
+
         <TextView
             android:id="@+id/homeTitle"
             android:layout_width="match_parent"
@@ -24,6 +31,7 @@
             android:textColor="@color/black" />
 
         <!-- Welcome Section -->
+
         <TextView
             android:id="@+id/welcomeText"
             android:layout_width="match_parent"

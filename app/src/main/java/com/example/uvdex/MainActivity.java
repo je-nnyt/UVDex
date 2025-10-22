@@ -49,6 +49,7 @@ public class MainActivity extends AppCompatActivity {
             return true;
         });
 
+
         // Initialize Firestore instance
         db = FirebaseFirestore.getInstance();
     }
