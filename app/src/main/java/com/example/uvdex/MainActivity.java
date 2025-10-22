@@ -12,17 +12,18 @@ import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentTransaction;
 
 import com.example.uvdex.databinding.ActivityMainBinding;
+
+import com.google.firebase.FirebaseApp;
 import com.google.firebase.firestore.FirebaseFirestore;
 
 
 public class MainActivity extends AppCompatActivity {
 
+    private FirebaseFirestore db;
 
     ActivityMainBinding binding;
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-       // FirebaseFirestore db;
-
 
         EdgeToEdge.enable(this);
         super.onCreate(savedInstanceState);
@@ -33,6 +34,8 @@ public class MainActivity extends AppCompatActivity {
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
             return insets;
         });
+
+        FirebaseApp.initializeApp(this);
 
         replaceFragment(new HomeFragment());
         binding.bottomNavigationView.setBackground(null);
@@ -47,7 +50,7 @@ public class MainActivity extends AppCompatActivity {
         });
 
         // Initialize Firestore instance
-       // db = FirebaseFirestore.getInstance();
+        db = FirebaseFirestore.getInstance();
     }
 
     private void replaceFragment(Fragment fragment) {
