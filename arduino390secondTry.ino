@@ -10,23 +10,17 @@ const int   UV_PIN   = 36;    // GPIO36 (ADC1_CH0 / VP)
 const int   UV_EN    = 33;    // tie ML8511 EN here, or wire EN to 3V3 and ignore this pin
 const float VREF     = 3.3f;  // full-scale with ADC_11db attenuation
 
-/* Calibration
-   Use your indoor "no-UV" voltage (you measured ~1.02 V).
-   SCALE_MW maps (V - BASELINE) -> mW/cm² (approx conversion)
-*/
+
 const float BASELINE = 1.02f;
 const float SCALE_MW = 15.0f;
 
-/*  Estimated UV Index 
-   UV Index formula here is heuristic. ML8511 primarily senses UVA, not full weighted UV spectrum.
-   K_UVI can be tuned outdoors at noon to match reference UVI from a weather source.
-*/
+
 const float K_UVI = 4.0f;  // adjust after outdoor testing
 
 WiFiServer server(80);
 
-/* ===== Helpers ===== */
-float readVolts() {
+/* Helpers */
+float readVolts() { 
   int raw = analogRead(UV_PIN);   // 0..4095
   return (raw / 4095.0f) * VREF;  // volts
 }
@@ -128,7 +122,7 @@ void sendHtml(WiFiClient& c, float v, float uv) {
   c.println("</body></html>");
 }
 
-/* ===== Setup ===== */
+/* Setup  */
 void setup() {
   Serial.begin(115200);
   delay(300);
@@ -152,7 +146,7 @@ void setup() {
   Serial.println("HTTP server started");
 }
 
-/* ===== Main loop ===== */
+/*  Main loop  */
 void loop() {
   WiFiClient client = server.available();
   if (!client) return;
