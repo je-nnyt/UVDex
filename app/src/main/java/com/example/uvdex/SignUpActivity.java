@@ -34,6 +34,8 @@ public class SignUpActivity extends AppCompatActivity {
     private EditText usernameEditText, emailEditText, passwordEditText;
     private TextView loginTextView;
     private MaterialButton signupButton;
+    private static final String STRICT_EMAIL_REGEX =
+          "^[\\w!#$%&amp;'*+/=?`{|}~^-]+(?:\\.[\\w!#$%&amp;'*+/=?`{|}~^-]+)*@(?:[a-zA-Z0-9-]+\\.)+[a-zA-Z]{2,6}$";
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         // FirebaseFirestore db;
@@ -100,7 +102,7 @@ public class SignUpActivity extends AppCompatActivity {
             return false;
         }
 
-        if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+        if (!email.matches(STRICT_EMAIL_REGEX)) {
             emailEditText.setError("Please enter a valid email");
             emailEditText.requestFocus();
             return false;
@@ -150,7 +152,7 @@ public class SignUpActivity extends AppCompatActivity {
                 });
     }
 
-    private void sendEmailVerification(FirebaseUser user) {
+    private void sendEmailVerification(FirebaseUser user) { // DOES NOT WORK
         user.sendEmailVerification()
                 .addOnCompleteListener(task -> {
                     if (task.isSuccessful()) {
