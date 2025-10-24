@@ -8,22 +8,20 @@ import androidx.fragment.app.Fragment;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.os.Bundle;
-import android.view.LayoutInflater;
-import android.view.View;
-import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
-import androidx.fragment.app.Fragment;
+
 import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.ValueEventListener;
+import com.google.firebase.firestore.DocumentSnapshot;
+import com.google.firebase.firestore.FirebaseFirestore;
 //import com.google.firebase.database.*;
 
 public class HomeFragment extends Fragment {
@@ -31,6 +29,8 @@ public class HomeFragment extends Fragment {
     private TextView welcomeText, nameText, uvIndexValue, riskLevel, sunscreenReminder;
     private Button logoutBtn;
     private FirebaseAuth mAuth;
+
+    private FirebaseFirestore db;
     private DatabaseReference userRef;
 
     public HomeFragment() {
@@ -41,7 +41,6 @@ public class HomeFragment extends Fragment {
                              Bundle savedInstanceState) {
         // Inflate the layout for this fragment
         View view = inflater.inflate(R.layout.fragment_home, container, false);
-
 
         initializeViews(view);
          setupFirebase();
@@ -63,6 +62,7 @@ public class HomeFragment extends Fragment {
             }
 
         });
+        loadDisplayName();
 
         return view;
     }
@@ -78,6 +78,7 @@ public class HomeFragment extends Fragment {
     }
 
     private void setupFirebase() {
+        db = FirebaseFirestore.getInstance();
         mAuth = FirebaseAuth.getInstance();
         String currentUserId = mAuth.getCurrentUser().getUid();
         userRef = FirebaseDatabase.getInstance().getReference().child("users").child(currentUserId);
@@ -137,4 +138,33 @@ public class HomeFragment extends Fragment {
             sunscreenReminder.setVisibility(View.GONE);
         }
     }
-}
+
+        private void loadDisplayName(){
+            FirebaseUser currentUser = mAuth.getCurrentUser();
+            if(currentUser!=null){
+                String userId = currentUser.getUid();
+
+                //Fetch user document from Firestore
+                db.collection("users").document(userId)
+                .get()
+                        .addOnCompleteListener(task -> {
+                            if(task.isSuccessful() && task.getResult()!=null){
+                                DocumentSnapshot document = task.getResult();
+                                if(document.exists()){
+                                    //Get display and username from the document
+                                    String displayName= document.getString("displayName");
+                                    String username = document.getString("username");
+
+                                    if(displayName!=null){
+                                        nameText.setText(displayName);
+                                    } else {
+                                        nameText.setText(username);
+                                    }
+                                } else {
+                                    nameText.setText("");
+                                }
+                            }
+                            });
+                        }
+            }
+    }
