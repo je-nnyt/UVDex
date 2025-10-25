@@ -51,7 +51,7 @@ public class HomeFragment extends Fragment {
         initializeViews(view);
          setupFirebase();
          loadUserData();
-
+//f
         uvRepo = new UvRepository();
         uvRepo.start(new UvRepository.UvCallback() {
             @Override

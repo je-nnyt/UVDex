@@ -9,7 +9,7 @@ import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.ValueEventListener;
 
 public class UvRepository {
-
+//ch
     public interface UvCallback {
         void onValue(Double uvi);
         void onError(@NonNull DatabaseError e);
