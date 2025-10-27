@@ -2,6 +2,8 @@ package com.example.uvdex;
 
 import android.content.Intent;
 import android.os.Bundle;
+import androidx.core.content.ContextCompat;
+
 
 import androidx.fragment.app.Fragment;
 
@@ -33,9 +35,13 @@ public class HomeFragment extends Fragment {
     private FirebaseFirestore db;
     private DatabaseReference userRef;
 
+    private UvRepository uvRepo;
+
+
     public HomeFragment() {
         // Required empty public constructor
     }
+
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container,
                              Bundle savedInstanceState) {
@@ -45,6 +51,25 @@ public class HomeFragment extends Fragment {
         initializeViews(view);
          setupFirebase();
          loadUserData();
+//f
+        uvRepo = new UvRepository();
+        uvRepo.start(new UvRepository.UvCallback() {
+            @Override
+            public void onValue(Double uvi) {
+                if (uvi == null) {
+                    uvIndexValue.setText("--");
+                    sunscreenReminder.setVisibility(View.GONE);
+                    riskLevel.setText("Risk: —");
+                    return;
+                }
+                uvIndexValue.setText(String.format(java.util.Locale.US, "%.1f", uvi));
+                updateRiskLevel(uvi);
+            }
+            @Override
+            public void onError(@NonNull DatabaseError e) {
+                uvIndexValue.setText("Error");
+            }
+        });
 
         logoutBtn.setOnClickListener(v->
         {
@@ -65,6 +90,12 @@ public class HomeFragment extends Fragment {
         loadDisplayName();
 
         return view;
+    }
+
+    @Override
+    public void onDestroyView() {
+        super.onDestroyView();
+        if (uvRepo != null) uvRepo.stop(); // detach listener to avoid leaks
     }
 
     private void initializeViews(View view) {
@@ -105,6 +136,7 @@ public class HomeFragment extends Fragment {
                 welcomeText.setText("Error loading data");
             }
         });
+
     }
 
     private void updateUI(String name, Double uvIndex, String location) {
