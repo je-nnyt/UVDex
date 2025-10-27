@@ -1,0 +1,69 @@
+plantuml
+@startuml
+'https://plantuml.com/class-diagram
+
+title UVDex Class Diagram
+
+skinparam class {
+    BackgroundColor<<Service>> #Orange
+    BorderColor<<Service>> #FireBrick
+    FontColor<<Service>> #White
+}
+
+' --- Define All Elements ---
+class "Firebase Authentication" as Auth <<Service>>
+class "Cloud Firestore" as Firestore <<Service>>
+class "Firebase Realtime DB" as RealtimeDB <<Service>>
+
+class MainActivity {
+    --
+    - replaceFragment(Fragment)
+}
+class LoginActivity {
+    --
+    - loginUser(email, password)
+}
+class SignUpActivity {
+    --
+    - registerUser(username, email, password)
+}
+class HomeFragment {
+--
+    - loadUsername()
+    - observeUVData()
+}
+class ProfileFragment {
+    --
+    - loadUserData()
+    - updateProfile()
+}
+class UVRepository {
+    --
+    + getUVIndexLiveData()
+    - setupRealtimeListener()
+}
+
+' --- Define All Relationships ---
+' Navigation Flow
+SignUpActivity ..> LoginActivity : "navigates to >"
+LoginActivity ..> MainActivity  : "navigates to >"
+HomeFragment ..> LoginActivity : "navigates on logout >"
+
+' Composition
+MainActivity o--> HomeFragment  : "displays"
+MainActivity o--> ProfileFragment : "displays"
+
+' Data Handling Flow with Repository
+HomeFragment ..> UVRepository : "observes"
+UVRepository ..> RealtimeDB : "listens to"
+
+' Dependencies on Firebase Services
+LoginActivity ..> Auth : "uses for login"
+SignUpActivity ..> Auth : "uses for registration"
+SignUpActivity ..> Firestore : "creates user profile"
+HomeFragment ..> Auth : "uses for logout"
+HomeFragment ..> Firestore : "reads user data"
+ProfileFragment ..> Firestore : "reads & updates profile"
+
+@enduml
+
