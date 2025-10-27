@@ -1,0 +1,50 @@
+plantuml
+@startuml
+'https://plantuml.com/sequence-diagram
+
+title Sign Up Sequence Diagram
+
+actor User
+
+box "UVDex Android App" #LightBlue
+    participant "SignUpActivity" as SignUpAct
+end box
+
+box "Firebase" #Orange
+    participant "Firebase\nAuthentication" as Auth
+    participant "Cloud\nFirestore" as Firestore
+end box
+
+User -> SignUpAct: Enters username, email, and password
+User -> SignUpAct: Clicks 'create account'
+activate SignUpAct
+
+SignUpAct -> Auth: createUserWithEmailAndPassword(email, password)\n.addOnCompleteListener()
+activate Auth
+
+alt Registration Success
+
+    Auth --> SignUpAct: onComplete(task) where task.isSuccessful() is true
+    deactivate Auth
+
+    SignUpAct -> SignUpAct: Creates a HashMap for user data
+    SignUpAct -> Firestore: db.collection("users").document(UserID).set(userData)
+    activate Firestore
+
+    Firestore --> SignUpAct: onSuccess() listener is called
+    deactivate Firestore
+
+    SignUpAct -> SignUpAct: new Intent(SignUpActivity.this, MainActivity.class)
+    SignUpAct -> User: Navigates to MainActivity / Home Screen
+    deactivate SignUpAct
+
+else Registration Failure (e.g., email already exists)
+
+    Auth --> SignUpAct: onComplete(task) where task.isSuccessful() is false
+    deactivate Auth
+
+    SignUpAct -> User: Toast.makeText(this, "Authentication failed.", ...).show()
+    deactivate SignUpAct
+end
+
+@enduml

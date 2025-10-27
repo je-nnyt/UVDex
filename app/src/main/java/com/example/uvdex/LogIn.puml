@@ -1,0 +1,60 @@
+plantuml
+@startuml
+'https://plantuml.com/sequence-diagram
+
+title Log In
+
+actor User
+
+box "UVDex Android App" #LightBlue
+    participant "LoginActivity" as LoginAct
+    participant "MainActivity" as MainAct
+    participant "HomeFragment" as HomeFrag
+end box
+
+box "Firebase" #Orange
+    participant "Firebase\nAuthentication" as Auth
+    participant "Cloud\nFirestore" as Firestore
+end box
+
+
+
+
+User -> LoginAct: Enters email and password
+User -> LoginAct: Clicks "Log In" button
+activate LoginAct
+
+LoginAct -> Auth: signInWithEmailAndPassword(email, password)
+activate Auth
+
+alt Login Success
+    Auth --> LoginAct: Returns Success + UserID
+    deactivate Auth
+
+    LoginAct -> MainAct: Starts MainActivity
+    deactivate LoginAct
+
+    activate MainAct
+    MainAct -> HomeFrag: Creates and displays HomeFragment
+    deactivate MainAct
+
+    activate HomeFrag
+
+    HomeFrag -> Firestore: get("users/" + UserID)
+    activate Firestore
+
+    Firestore --> HomeFrag: Returns user document (with username/displayName)
+    deactivate Firestore
+
+    HomeFrag -> User: Displays "Welcome, [displayName/username]!"
+    deactivate HomeFrag
+
+else Login Failure
+    Auth --> LoginAct: Returns Failure
+    deactivate Auth
+
+    LoginAct -> User: Shows "Login Failed" toast
+    deactivate LoginAct
+end
+
+@enduml

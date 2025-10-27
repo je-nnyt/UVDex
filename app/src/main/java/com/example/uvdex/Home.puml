@@ -1,0 +1,54 @@
+plantuml
+@startuml
+'https://plantuml.com/sequence-diagram
+
+title Home
+
+actor User
+
+box "UVDex Android App" #LightBlue
+    participant "MainActivity" as MainAct
+    participant "BottomNavigationView" as BtmNav
+    participant "HomeFragment" as HomeFrag
+end box
+
+box "Firebase" #Orange
+    participant "Cloud\nFirestore" as Firestore
+    participant "Firebase\nRealtime DB" as RealtimeDB
+end box
+
+User -> BtmNav: Clicks 'Home' icon
+activate BtmNav
+
+BtmNav -> MainAct: onNavigationItemSelected(homeMenuItem)
+deactivate BtmNav
+activate MainAct
+
+MainAct -> MainAct: Replaces current fragment with new HomeFragment()
+
+MainAct -> HomeFrag: onCreateView()
+deactivate MainAct
+activate HomeFrag
+
+HomeFrag -> HomeFrag: Calls loadUsername()
+
+HomeFrag -> Firestore: db.collection("users").document(UserID).get()
+activate Firestore
+
+Firestore --> HomeFrag: Returns user document
+deactivate Firestore
+HomeFrag -> User: Updates UI with "Welcome, [username]!"
+
+HomeFrag -> HomeFrag: Calls setupRealtimeListener()
+HomeFrag -> RealtimeDB: userRef.addValueEventListener()
+activate RealtimeDB
+
+RealtimeDB --> HomeFrag: onDataChange(snapshot)
+HomeFrag -> User: Updates UI with live UV Index data
+deactivate HomeFrag
+
+' The listener remains active in the background
+deactivate RealtimeDB
+
+
+@enduml

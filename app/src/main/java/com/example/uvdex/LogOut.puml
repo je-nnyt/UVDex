@@ -1,0 +1,47 @@
+plantuml
+@startuml
+'https://plantuml.com/sequence-diagram
+
+title User Logout Sequence
+
+actor User
+
+box "UVDex Android App" #LightBlue
+    participant "HomeFragment" as HomeFrag
+    participant "MainActivity" as MainAct
+    participant "LoginActivity" as LoginAct
+end box
+
+box "Firebase Backend" #Orange
+    participant "Firebase\nAuthentication" as Auth
+end box
+
+User -> HomeFrag: Clicks 'logoutBtn'
+activate HomeFrag
+
+HomeFrag -> Auth: FirebaseAuth.getInstance().signOut()
+activate Auth
+
+Auth --> HomeFrag: Sign-out complete
+deactivate Auth
+
+
+HomeFrag -> HomeFrag: new Intent(getActivity(), LogInActivity.class)
+HomeFrag -> HomeFrag: intent.putExtra("LOGOUT_MESSAGE", "Logged out successfully")
+
+HomeFrag -> LoginAct: startActivity(intent)
+
+deactivate HomeFrag
+
+activate LoginAct
+
+deactivate MainAct
+
+
+LoginAct -> LoginAct: onCreate(savedInstanceState)
+LoginAct -> LoginAct: Checks intent extras for "LOGOUT_MESSAGE"
+
+LoginAct -> User: Shows "Logged out successfully" Toast
+deactivate LoginAct
+
+@enduml

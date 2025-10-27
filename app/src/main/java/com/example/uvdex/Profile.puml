@@ -1,0 +1,62 @@
+plantuml
+@startuml
+'https://plantuml.com/sequence-diagram
+
+title Profile
+
+actor User
+
+box "UVDex Android App" #LightBlue
+    participant "MainActivity" as MainAct
+    participant "BottomNavigationView" as BtmNav
+    participant "ProfileFragment" as ProfileFrag
+end box
+
+box "Firebase" #Orange
+    participant "Cloud\nFirestore" as Firestore
+end box
+
+User -> BtmNav: Clicks 'Profile' icon
+activate BtmNav
+
+BtmNav -> MainAct: onNavigationItemSelected(profileMenuItem)
+deactivate BtmNav
+activate MainAct
+
+MainAct -> MainAct: Replaces current fragment with new ProfileFragment()
+MainAct -> ProfileFrag: onCreateView()
+deactivate MainAct
+activate ProfileFrag
+
+
+ProfileFrag -> ProfileFrag: Calls loadUserData()
+
+ProfileFrag -> Firestore: db.collection("users").document(UserID).get()
+activate Firestore
+
+Firestore --> ProfileFrag: Returns user document (with username, displayName, etc.)
+deactivate Firestore
+
+ProfileFrag -> User: Populates usernameEditText, displayNameEditText, etc.
+
+User -> ProfileFrag: Modifies displayName
+User -> ProfileFrag: Clicks 'saveButton'
+
+ProfileFrag -> ProfileFrag: Calls updateProfile()
+ProfileFrag -> Firestore: db.collection("users").document(UserID).set(userData, SetOptions.merge())
+activate Firestore
+
+alt Update Success
+    Firestore --> ProfileFrag: onSuccess() listener is called
+    deactivate Firestore
+    ProfileFrag -> User: Shows "Profile updated successfully" Toast
+
+else Update Failure
+    Firestore --> ProfileFrag: onFailure() listener is called
+    deactivate Firestore
+    ProfileFrag -> User: Shows "Failed to update profile" Toast
+end
+
+deactivate ProfileFrag
+
+@enduml

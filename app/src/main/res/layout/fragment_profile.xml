@@ -10,17 +10,18 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
+        <!-- Username Field -->
+
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="My Profile"
-            android:textSize="24sp"
-            android:textStyle="bold"
-            android:gravity="center"
             android:layout_marginBottom="32dp"
-            android:textColor="#333333" />
+            android:gravity="center"
+            android:text="My Profile"
+            android:textColor="#333333"
+            android:textSize="24sp"
+            android:textStyle="bold" />
 
-        <!-- Username Field -->
         <com.google.android.material.textfield.TextInputLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -69,14 +70,6 @@
         </com.google.android.material.textfield.TextInputLayout>
 
         <!-- Save Button -->
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/saveButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Save"
-            android:textSize="16sp"
-            android:layout_marginBottom="16dp"
-            android:backgroundTint="#FF5722" />
 
         <!-- Progress Bar -->
         <ProgressBar
@@ -85,6 +78,15 @@
             android:layout_height="wrap_content"
             android:layout_gravity="center"
             android:visibility="gone" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/saveButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
+            android:backgroundTint="#FF5722"
+            android:text="Save"
+            android:textSize="16sp" />
 
     </LinearLayout>
 
