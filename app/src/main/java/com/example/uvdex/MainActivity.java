@@ -45,6 +45,10 @@ public class MainActivity extends AppCompatActivity {
                 replaceFragment(new HomeFragment());
             } else if (itemId == R.id.profile) {
                 replaceFragment(new ProfileFragment());
+            } else if (itemId == R.id.notification) {
+                replaceFragment(new NotificationsFragment());
+            } else if (itemId == R.id.statistics) {
+                replaceFragment(new StatisticsFragment());
             }
             return true;
         });
