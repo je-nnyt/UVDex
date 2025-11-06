@@ -46,6 +46,7 @@ public class HomeFragment extends Fragment {
     private FirebaseFirestore db;
     private DatabaseReference userRef;
     private DatabaseReference statsRef;
+    private DatabaseReference countdownRef;
 
     private UvRepository uvRepo;
 
@@ -106,7 +107,19 @@ public class HomeFragment extends Fragment {
 
         return view;
     }
+    @Override
+    public void onResume() {
+        super.onResume();
+        // Check for active countdown when fragment becomes visible
+        checkForActiveCountdown();
+    }
 
+    @Override
+    public void onPause() {
+        super.onPause();
+        // Save current countdown state to Firebase when fragment becomes inactive
+        saveCountdownState();
+    }
     @Override
     public void onDestroyView() {
         super.onDestroyView();
@@ -129,11 +142,30 @@ public class HomeFragment extends Fragment {
     }
 
     private void setupFirebase() {
-        db = FirebaseFirestore.getInstance();
-        mAuth = FirebaseAuth.getInstance();
-        String currentUserId = mAuth.getCurrentUser().getUid();
-        userRef = FirebaseDatabase.getInstance().getReference().child("users").child(currentUserId);
-        statsRef = FirebaseDatabase.getInstance().getReference().child("sunscreen_stats").child(currentUserId);
+        try {
+            db = FirebaseFirestore.getInstance();
+            mAuth = FirebaseAuth.getInstance();
+
+            // Check if user is logged in
+            FirebaseUser currentUser = mAuth.getCurrentUser();
+            if (currentUser == null) {
+                Log.e("FirebaseDebug", "No user logged in");
+                // Handle the case where no user is logged in
+                return;
+            }
+
+            String currentUserId = currentUser.getUid();
+            Log.d("FirebaseDebug", "Current user ID: " + currentUserId);
+
+            userRef = FirebaseDatabase.getInstance().getReference().child("users").child(currentUserId);
+            statsRef = FirebaseDatabase.getInstance().getReference().child("sunscreen_stats").child(currentUserId);
+            countdownRef = FirebaseDatabase.getInstance().getReference().child("countdown_timers").child(currentUserId);
+
+            Log.d("FirebaseDebug", "All Firebase references initialized successfully");
+        } catch (Exception e) {
+            Log.e("FirebaseDebug", "Error setting up Firebase: " + e.getMessage());
+            e.printStackTrace();
+        }
     }
 
 
@@ -147,14 +179,10 @@ public class HomeFragment extends Fragment {
         String currentUserId = mAuth.getCurrentUser().getUid();
         String todayDate = getCurrentDate();
 
-        // Add debug logging
-        Log.d("SunscreenDebug", "User ID: " + currentUserId);
-        Log.d("SunscreenDebug", "Today's date: " + todayDate);
 
         statsRef.child(todayDate).addListenerForSingleValueEvent(new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot dataSnapshot) {
-                Log.d("SunscreenDebug", "DataSnapshot exists: " + dataSnapshot.exists());
 
                 if (dataSnapshot.exists()) {
                     Long lastApplicationTime = dataSnapshot.child("lastApplicationTime").getValue(Long.class);
@@ -198,7 +226,48 @@ public class HomeFragment extends Fragment {
             }
         });
     }
+    private void checkForActiveCountdown() {
+        // Add null check for countdownRef
+        if (countdownRef == null) {
+            Log.e("CountdownDebug", "countdownRef is null, cannot check for active countdown");
+            enableSunscreenButton();
+            return;
+        }
 
+        countdownRef.addListenerForSingleValueEvent(new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot dataSnapshot) {
+                if (dataSnapshot.exists()) {
+                    Long endTime = dataSnapshot.child("endTime").getValue(Long.class);
+                    Long remainingTime = dataSnapshot.child("remainingTime").getValue(Long.class);
+
+                    if (endTime != null && remainingTime != null) {
+                        long currentTime = System.currentTimeMillis();
+
+                        if (currentTime < endTime) {
+                            // Countdown is still active
+                            long actualRemainingTime = endTime - currentTime;
+                            startCountdownTimer(actualRemainingTime);
+                            Log.d("CountdownDebug", "Restored countdown: " + actualRemainingTime + "ms remaining");
+                        } else {
+                            // Countdown has expired, clean up
+                            clearCountdownState();
+                            enableSunscreenButton();
+                        }
+                    }
+                } else {
+                    // No active countdown
+                    enableSunscreenButton();
+                }
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError databaseError) {
+                Log.e("CountdownDebug", "Error checking countdown: " + databaseError.getMessage());
+                enableSunscreenButton();
+            }
+        });
+    }
     private void updateSunscreenRecord(String date, int newCount) {
         Map<String, Object> updateData = new HashMap<>();
         updateData.put("lastApplicationTime", System.currentTimeMillis());
@@ -231,7 +300,6 @@ public class HomeFragment extends Fragment {
                     Toast.makeText(getContext(), "Failed to record application", Toast.LENGTH_SHORT).show();
                 });
     }
-
     private void startCountdownTimer(long durationInMillis) {
         // Cancel existing timer if running
         if (timer != null) {
@@ -243,11 +311,15 @@ public class HomeFragment extends Fragment {
         sunscreenButton.setAlpha(0.5f);
         countdownTimer.setVisibility(View.VISIBLE);
         isTimerRunning = true;
+        timeRemaining = durationInMillis;
 
         timer = new CountDownTimer(durationInMillis, 1000) {
             public void onTick(long millisUntilFinished) {
                 timeRemaining = millisUntilFinished;
                 updateCountdownText(millisUntilFinished);
+                if (millisUntilFinished % 30000 == 0) {
+                    saveCountdownState();
+                }
             }
 
             public void onFinish() {
@@ -257,10 +329,59 @@ public class HomeFragment extends Fragment {
                 countdownTimer.setVisibility(View.GONE);
                 sunscreenButton.setText("I applied sunscreen");
                 isTimerRunning = false;
+                timeRemaining = 0;
+
             }
         }.start();
     }
+    private void enableSunscreenButton() {
+        if (getActivity() != null) {
+            getActivity().runOnUiThread(() -> {
+                sunscreenButton.setEnabled(true);
+                sunscreenButton.setAlpha(1.0f);
+                countdownTimer.setVisibility(View.GONE);
+                sunscreenButton.setText("I applied sunscreen");
+            });
+        }
+    }
+    private void saveCountdownState() {
+        if (countdownRef == null) {
+            Log.e("CountdownDebug", "countdownRef is null, cannot save state");
+            return;
+        }
 
+        if (isTimerRunning && timeRemaining > 0) {
+            long endTime = System.currentTimeMillis() + timeRemaining;
+
+            Map<String, Object> countdownData = new HashMap<>();
+            countdownData.put("endTime", endTime);
+            countdownData.put("remainingTime", timeRemaining);
+            countdownData.put("lastUpdated", System.currentTimeMillis());
+
+            countdownRef.setValue(countdownData)
+                    .addOnSuccessListener(aVoid -> {
+                        Log.d("CountdownDebug", "Countdown state saved");
+                    })
+                    .addOnFailureListener(e -> {
+                        Log.e("CountdownDebug", "Failed to save countdown state: " + e.getMessage());
+                    });
+        }
+    }
+
+    private void clearCountdownState() {
+        if (countdownRef == null) {
+            Log.e("CountdownDebug", "countdownRef is null, cannot clear state");
+            return;
+        }
+
+        countdownRef.removeValue()
+                .addOnSuccessListener(aVoid -> {
+                    Log.d("CountdownDebug", "Countdown state cleared");
+                })
+                .addOnFailureListener(e -> {
+                    Log.e("CountdownDebug", "Failed to clear countdown state: " + e.getMessage());
+                });
+    }
     private void updateCountdownText(long millisUntilFinished) {
         long hours = millisUntilFinished / (60 * 60 * 1000);
         long minutes = (millisUntilFinished % (60 * 60 * 1000)) / (60 * 1000);
