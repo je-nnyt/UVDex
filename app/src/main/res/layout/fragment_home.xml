@@ -116,6 +116,27 @@
             </LinearLayout>
 
         </com.google.android.material.card.MaterialCardView>
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/SunscreenButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="I applied sunscreen"
+            android:textSize="16sp"
+            android:layout_marginBottom="16dp"
+            android:backgroundTint="#FF5722"
+            android:textColor="@android:color/white"
+            app:cornerRadius="80dp" />
+
+        <TextView
+            android:id="@+id/countdownTimer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text=""
+            android:textSize="14sp"
+            android:gravity="center"
+            android:layout_marginBottom="16dp"
+            android:textColor="@color/primary"
+            android:visibility="gone" />
 
     </LinearLayout>
 
