@@ -20,6 +20,7 @@ public class LogInActivity extends AppCompatActivity{
     private Button buttonLogin;
     private TextView txtSignUp;
     private FirebaseAuth mAuth;
+    private TextView txtForgotPassword;
     @Override
     protected void onCreate(Bundle savedInstanceState) {
 
@@ -51,6 +52,10 @@ public class LogInActivity extends AppCompatActivity{
                 Intent intent = new Intent(LogInActivity.this, SignUpActivity.class);
                 startActivity(intent);
         });
+        txtForgotPassword.setOnClickListener(v -> {
+            Intent intent = new Intent(LogInActivity.this, ForgotPasswordActivity.class);
+            startActivity(intent);
+        });
     }
 
     private void initializeTextViews() {
@@ -58,6 +63,7 @@ public class LogInActivity extends AppCompatActivity{
         editTextPassword = findViewById(R.id.editTextPassword);
         buttonLogin = findViewById(R.id.login_button);
         txtSignUp = findViewById(R.id.txtSignUp);
+        txtForgotPassword = findViewById(R.id.txtForgotPassword);
     }
 
     private void loginUser() {
