@@ -14,6 +14,8 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.database.FirebaseDatabase;
+import com.google.firebase.database.DatabaseReference;
 
 public class LogInActivity extends AppCompatActivity{
     private EditText editTextEmail, editTextPassword;
@@ -90,6 +92,16 @@ public class LogInActivity extends AppCompatActivity{
                         // Login successful
                         Toast.makeText(LogInActivity.this, "Login successful!", Toast.LENGTH_SHORT).show();
 
+                        //  Pair the ESP32 device with this user (important)
+                        String deviceId = "esp32-uvdev-001"; // same ID used in Arduino
+                        String uid = mAuth.getCurrentUser().getUid();
+                        com.google.firebase.database.FirebaseDatabase.getInstance()
+                                .getReference("devices")
+                                .child(deviceId)
+                                .child("targetUid")
+                                .setValue(uid)
+                                .addOnFailureListener(e ->
+                                        android.util.Log.w("Login", "Failed to set targetUid: " + e.getMessage()));
                         // Navigate to main activity
                         Intent intent = new Intent(LogInActivity.this, MainActivity.class);
                         intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK | Intent.FLAG_ACTIVITY_NEW_TASK);
