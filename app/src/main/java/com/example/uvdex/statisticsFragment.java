@@ -19,10 +19,10 @@ import com.github.mikephil.charting.utils.ColorTemplate;
 
 import java.util.ArrayList;
 
-public class StatisticsFragment extends Fragment {
+public class statisticsFragment extends Fragment {
     private WebView webView;
 
-    public StatisticsFragment() {
+    public statisticsFragment() {
         // Required empty public constructor
     }
 
@@ -31,10 +31,11 @@ public class StatisticsFragment extends Fragment {
 
         View view = inflater.inflate(R.layout.fragment_stats, container, false);
         BarChart barChart = view.findViewById(R.id.barChart);
+        BarChart uvChart = view.findViewById(R.id.uvIndexValueChart);
 
         int[] applications = loadWeeklyApplications(); // Mon..Sun
 
-        // Build entries
+        // Sunscreen application Tracker
         ArrayList<BarEntry> entries = new ArrayList<>();
         for (int i = 0; i < 7; i++) {
             entries.add(new BarEntry(i, applications[i]));
@@ -46,7 +47,6 @@ public class StatisticsFragment extends Fragment {
         dataSet.setColors(ColorTemplate.MATERIAL_COLORS);
         dataSet.setValueTextColor(Color.BLACK);
         dataSet.setValueTextSize(14f);
-
 
         BarData barData = new BarData(dataSet);
         barData.setBarWidth(1f);
@@ -66,10 +66,43 @@ public class StatisticsFragment extends Fragment {
         barChart.setFitBars(true);
         barChart.animateY(1000);
 
+
+        // UV indices Recording Tracker
+
+        float[] uv = {2f, 3.5f, 6f, 4f, 7f, 8.5f, 5f}; // replace with real UV exposure metric
+        ArrayList<BarEntry> uvEntries = new ArrayList<>();
+        for (int i = 0; i < 7; i++) uvEntries.add(new BarEntry(i, uv[i]));
+
+        BarDataSet uvSet = new BarDataSet(uvEntries, "UV Index");
+        uvSet.setColors(ColorTemplate.COLORFUL_COLORS);
+        uvSet.setValueTextSize(14f);
+
+        BarData uvData = new BarData(uvSet);
+        uvData.setBarWidth(0.7f);
+        uvChart.setData(uvData);
+        styleAxis(uvChart, days);
+
         return view;
     }
+    // Chart graph details
+    private void styleAxis(BarChart chart, String[] days) {
+        XAxis x = chart.getXAxis();
+        x.setValueFormatter(new IndexAxisValueFormatter(days));
+        x.setGranularity(1f);
+        x.setPosition(XAxis.XAxisPosition.BOTTOM);
+        x.setDrawGridLines(false);
+
+        chart.getAxisLeft().setAxisMinimum(0f);
+        chart.getAxisRight().setEnabled(false);
+        chart.getDescription().setEnabled(false);
+        chart.getLegend().setEnabled(true);
+        chart.setFitBars(true);
+        chart.animateY(800);
+    }
+
     private int[] loadWeeklyApplications() {
         return new int[]{2, 1, 3, 0, 2, 4, 1};
     }
-
 }
+
+
