@@ -18,9 +18,6 @@
         android:id="@+id/profile"
         android:title="Profile"
         android:icon="@drawable/profile_icon"/>
-    <item
-        android:id="@+id/nav_sunscreen"
-        android:icon="@drawable/baseline_clean_hands_24"
-        android:title="Sunscreen" />
+
 
 </menu>
