@@ -6,6 +6,9 @@ import androidx.core.content.ContextCompat;
 
 
 import androidx.fragment.app.Fragment;
+import android.os.Looper;
+import java.util.Calendar;
+import android.os.Handler;
 
 import android.view.LayoutInflater;
 import android.view.View;
@@ -27,6 +30,8 @@ import com.google.firebase.firestore.FirebaseFirestore;
 //import com.google.firebase.database.*;
 
 public class HomeFragment extends Fragment {
+
+    private TextView lastAppliedTextView;
 
     private TextView welcomeText, nameText, uvIndexValue, riskLevel, sunscreenReminder;
     private Button logoutBtn;
@@ -89,6 +94,10 @@ public class HomeFragment extends Fragment {
         });
         loadDisplayName();
 
+        loadLastAppliedTime();
+
+        scheduleMidnightReset();
+
         return view;
     }
 
@@ -105,6 +114,7 @@ public class HomeFragment extends Fragment {
         riskLevel = view.findViewById(R.id.riskLevel);
         sunscreenReminder = view.findViewById(R.id.sunscreenReminder);
         logoutBtn = view.findViewById(R.id.logout);
+        lastAppliedTextView = view.findViewById(R.id.lastAppliedTextView);
 
     }
 
@@ -199,4 +209,49 @@ public class HomeFragment extends Fragment {
                             });
                         }
             }
+    private void loadLastAppliedTime() {
+        FirebaseUser currentUser = mAuth.getCurrentUser();
+        if (currentUser == null) return;
+
+        String userId = currentUser.getUid();
+
+        db.collection("users").document(userId)
+                .get()
+                .addOnSuccessListener(document -> {
+                    if (document.exists()) {
+                        String lastAppliedTime = document.getString("lastAppliedTime");
+
+                        if (lastAppliedTime != null && !lastAppliedTime.isEmpty()) {
+                            lastAppliedTextView.setText("Last applied: " + lastAppliedTime);
+                        } else {
+                            lastAppliedTextView.setText("Last applied: Not yet");
+                        }
+                    } else {
+                        lastAppliedTextView.setText("Last applied: Not yet");
+                    }
+                })
+                .addOnFailureListener(e ->
+                        lastAppliedTextView.setText("Failed to load time")
+                );
     }
+    private void scheduleMidnightReset() {
+        Calendar calendar = Calendar.getInstance();
+        calendar.add(Calendar.DAY_OF_YEAR, 1);
+        calendar.set(Calendar.HOUR_OF_DAY, 0);
+        calendar.set(Calendar.MINUTE, 0);
+        calendar.set(Calendar.SECOND, 0);
+
+        long millisUntilMidnight = calendar.getTimeInMillis() - System.currentTimeMillis();
+
+        new Handler(Looper.getMainLooper()).postDelayed(() -> {
+            lastAppliedTextView.setText("Last applied: Not yet");
+
+            FirebaseUser user = mAuth.getCurrentUser();
+            if (user != null) {
+                db.collection("users").document(user.getUid())
+                        .update("lastAppliedTime", null);
+            }
+        }, millisUntilMidnight);
+    }
+
+}
