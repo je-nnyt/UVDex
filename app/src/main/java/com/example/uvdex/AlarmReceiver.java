@@ -34,7 +34,6 @@ public class AlarmReceiver extends BroadcastReceiver {
         NotificationManager notificationManager =
                 (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
 
-        // Use alarmId hash for notification ID to avoid duplicates
         int notificationId = alarmId != null ? alarmId.hashCode() : 1;
         notificationManager.notify(notificationId, builder.build());
     }
