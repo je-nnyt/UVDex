@@ -76,8 +76,8 @@ public class NotificationsFragment extends Fragment {
 
         // user clicks on the + button
         fabAddAlarm.setOnClickListener(v->{
-            NotificationsDialog dialogFragment = new NotificationsDialog();
-            dialogFragment.show(getParentFragmentManager(),"AddAlarmDialog");
+            NotificationsDialog dialog =  NotificationsDialog.newInstance(null);
+            dialog.show(getParentFragmentManager(),"AddAlarmDialog");
         });
 
         // Load any existing alerts when the screen first appears
@@ -128,6 +128,12 @@ public class NotificationsFragment extends Fragment {
                                 TextView repeatView = alertCard.findViewById(R.id.repeatText);
                                 Switch alarmSwitch = alertCard.findViewById(R.id.alarmSwitch);
                                 ImageButton deleteBtn = alertCard.findViewById(R.id.deleteBtn);
+
+                                //Add a listener of the entire card for modification of settings
+                                alertCard.setOnClickListener(v ->{
+                                    NotificationsDialog dialog = NotificationsDialog.newInstance(alarmId);
+                                    dialog.show(getParentFragmentManager(),"EditAlarmDialog");
+                                });
 
                                 //Add a listener for the alarm switch
                                 alarmSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {

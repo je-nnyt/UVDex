@@ -17,7 +17,7 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.UVDexApp">
         <activity
-            android:name=".ForgotPasswordActivity"
+            android:name=".Authentication.ForgotPasswordActivity"
             android:exported="false" />
         <activity
             android:name=".Authentication.LogInActivity"

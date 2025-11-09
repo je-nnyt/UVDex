@@ -12,7 +12,6 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
-import com.example.uvdex.ForgotPasswordActivity;
 import com.example.uvdex.MainActivity;
 import com.example.uvdex.R;
 import com.google.firebase.auth.FirebaseAuth;
