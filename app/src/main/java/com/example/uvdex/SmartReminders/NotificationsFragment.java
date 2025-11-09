@@ -20,6 +20,9 @@ import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentResultListener;
+import androidx.work.ExistingPeriodicWorkPolicy;
+import androidx.work.PeriodicWorkRequest;
+import androidx.work.WorkManager;
 
 import com.example.uvdex.R;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
@@ -28,7 +31,10 @@ import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
 
+import java.util.HashMap;
 import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.TimeUnit;
 
 // This class is the main screen for the notifications, displays all current notifications
 public class NotificationsFragment extends Fragment {
@@ -137,10 +143,17 @@ public class NotificationsFragment extends Fragment {
 
                                 //Add a listener for the alarm switch
                                 alarmSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
+                                    Map<String, Object> updates = new HashMap<>();
+                                    updates.put("enabled", isChecked);
+
+                                    if(!isChecked){
+                                        updates.put("last_notification_timestamp", 0L);
+                                    }
                                     db.collection("users").document(userId).collection("settings").document(alarmId)
-                                            .update("enabled", isChecked)
+                                            .update(updates)
                                             .addOnSuccessListener( aVoid ->{
                                                 Log.d("Firestore", "Alarm" + alarmId + "enabled status updated to " + isChecked);
+
                                             })
                                             .addOnFailureListener(e -> {
                                                 //update fails
@@ -179,6 +192,7 @@ public class NotificationsFragment extends Fragment {
                     }
                 });
     }
+
 //    private void deleteSmartAlert (String userId, String alarmId){
 //        db.collection("users").document(userId).collection("settings").document(alarmId)
 //                .delete()

@@ -208,9 +208,12 @@ public class NotificationsDialog extends DialogFragment {
                         Toast.makeText(getContext(), "Smart Alert Saved", Toast.LENGTH_SHORT).show();
                     }
 
-                    Bundle result = new Bundle();
-                    result.putBoolean("isNewAlarm", true);
-                    getParentFragmentManager().setFragmentResult("alarmSaved", result);
+                    if (isAdded() && getParentFragmentManager() != null) {
+                        Bundle result = new Bundle();
+                        result.putBoolean("isNewAlarm", true);
+                        getParentFragmentManager().setFragmentResult("alarmSaved", result);
+                    }
+
                     dismiss();
                 })
                 .addOnFailureListener(e -> {
@@ -233,10 +236,14 @@ public class NotificationsDialog extends DialogFragment {
                         Toast.makeText(getContext(), "Smart Alert Saved", Toast.LENGTH_SHORT).show();
                     }
 
-                    Bundle result = new Bundle();
-                    result.putBoolean("isNewAlarm", true);
-                    getParentFragmentManager().setFragmentResult("alarmSaved", result);
+                    if (isAdded() && getParentFragmentManager() != null) {
+                        Bundle result = new Bundle();
+                        result.putBoolean("isNewAlarm", true);
+                        getParentFragmentManager().setFragmentResult("alarmSaved", result);
+                    }
+
                     dismiss();
+
                 })
                 .addOnFailureListener(e -> {
                     Log.w("FirestoreError", "Error writing document", e); // 'e' is the exception
@@ -263,8 +270,7 @@ public class NotificationsDialog extends DialogFragment {
         PeriodicWorkRequest uvCheckWorkRequest = new PeriodicWorkRequest.Builder(UvCheckWorker.class, frequencyHours, TimeUnit.HOURS).build();
         WorkManager.getInstance(requireContext()).enqueueUniquePeriodicWork(
                 "UvCheckWorker",
-                ExistingPeriodicWorkPolicy.REPLACE,
-                uvCheckWorkRequest
+                ExistingPeriodicWorkPolicy.REPLACE, uvCheckWorkRequest
         );
     }
 

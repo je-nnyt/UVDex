@@ -114,8 +114,7 @@ public class UvCheckWorker extends Worker {
         long currentTime = System.currentTimeMillis();
 
         //Only check if no notification has been sent before
-        if (isTooSoonForNotifications(lastNotificationTimestamp, frequencyHours, currentTime))
-            return;
+        if (isTooSoonForNotifications(lastNotificationTimestamp, frequencyHours, currentTime)) return;
 
         // If all checks pass, send the notification and update the timestamp
         Log.d(TAG, "All conditions met for alarm: " + alarmDoc.getId() + ". Sending notification.");
@@ -131,7 +130,6 @@ public class UvCheckWorker extends Worker {
         if (lastNotificationTimestamp == 0){
             return false;
         }
-
         //notifications was sent before
             long requiredIntervalMillis = TimeUnit.HOURS.toMillis(frequencyHours);
 
