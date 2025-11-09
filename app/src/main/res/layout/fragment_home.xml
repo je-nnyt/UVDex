@@ -138,6 +138,16 @@
             android:textColor="@color/primary"
             android:visibility="gone" />
 
+        <TextView
+            android:id="@+id/lastAppliedText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Last applied: Not yet"
+            android:textSize="16sp"
+            android:gravity="center"
+            android:layout_marginBottom="16dp"
+            android:textColor="@color/black" />
+
     </LinearLayout>
 
 </ScrollView>
