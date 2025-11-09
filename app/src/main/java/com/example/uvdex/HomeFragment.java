@@ -38,7 +38,7 @@ import java.util.Map;
 
 public class HomeFragment extends Fragment {
 
-    private TextView welcomeText, nameText, uvIndexValue, riskLevel, sunscreenReminder, countdownTimer;
+    private TextView welcomeText, nameText, uvIndexValue, riskLevel, recommendationsText, countdownTimer;
     private MaterialButton sunscreenButton;
     private Button logoutBtn;
     private FirebaseAuth mAuth;
@@ -64,6 +64,7 @@ public class HomeFragment extends Fragment {
         // Inflate the layout for this fragment
         View view = inflater.inflate(R.layout.fragment_home, container, false);
 
+
         initializeViews(view);
         setupFirebase();
         loadUserData();
@@ -74,7 +75,7 @@ public class HomeFragment extends Fragment {
             public void onValue(Double uvi) {
                 if (uvi == null) {
                     uvIndexValue.setText("--");
-                    sunscreenReminder.setVisibility(View.GONE);
+                    recommendationsText.setVisibility(View.GONE);
                     riskLevel.setText("Risk: —");
                     return;
                 }
@@ -134,10 +135,10 @@ public class HomeFragment extends Fragment {
         nameText = view.findViewById(R.id.nameText);
         uvIndexValue = view.findViewById(R.id.uvIndexValue);
         riskLevel = view.findViewById(R.id.riskLevel);
-        sunscreenReminder = view.findViewById(R.id.sunscreenReminder);
         logoutBtn = view.findViewById(R.id.logout);
         sunscreenButton = view.findViewById(R.id.SunscreenButton);
         countdownTimer = view.findViewById(R.id.countdownTimer);
+        recommendationsText = view.findViewById(R.id.recommendationsText);
 
     }
 
@@ -484,22 +485,38 @@ public class HomeFragment extends Fragment {
     }
 
     private void updateRiskLevel(double uvIndex) {
-        if (uvIndex >= 8.0) {
-            riskLevel.setText("Risk: HIGH!");
+        //Recommendation Strings
+        String extremeRec= "Avoid being outside! Use SPF 50+ sunscreen Seek shade, wear protective clothing, a hat, and use SPF 50+ sunscreen!";
+        String veryHighRec = " Take extra precautions. Apply SPF 50+! Seek shade and wear protective clothing.";
+        String highRec = "Protection against sun damage is needed. Apply SPF 50+ sunscreen Wear protective clothing, a hat, and sunglasses.";
+        String moderateRec = "Protection is needed. If you are outside, seek shade and wear protective clothing.";
+        String lowRec = "No protection needed! You can safely enjoy the outdoors :)";
+
+        if (uvIndex >= 11.0) {
+            riskLevel.setText("Risk: EXTREME!");
+            riskLevel.setTextColor(getResources().getColor(android.R.color.holo_purple));
+            recommendationsText.setText(extremeRec);
+            recommendationsText.setVisibility(View.VISIBLE);
+        } else if (uvIndex >= 8.0 && uvIndex <=10.0) {
+            riskLevel.setText("Risk: VERY HIGH");
             riskLevel.setTextColor(getResources().getColor(android.R.color.holo_red_dark));
-            sunscreenReminder.setVisibility(View.VISIBLE);
-        } else if (uvIndex >= 6.0) {
-            riskLevel.setText("Risk: MODERATE");
+            recommendationsText.setText(veryHighRec);
+            recommendationsText.setVisibility(View.VISIBLE);
+        } else if (uvIndex >= 6 && uvIndex <= 7) {
+            riskLevel.setText("Risk: HIGH ");
             riskLevel.setTextColor(getResources().getColor(android.R.color.holo_orange_dark));
-            sunscreenReminder.setVisibility(View.VISIBLE);
-        } else if (uvIndex >= 3.0) {
+            recommendationsText.setText(highRec);
+            recommendationsText.setVisibility(View.VISIBLE);
+        } else if (uvIndex >= 3 && uvIndex <= 5){
+            riskLevel.setText("Risk: MODERATE ");
+            riskLevel.setTextColor(getResources().getColor(android.R.color.holo_orange_light));
+            recommendationsText.setText(moderateRec);
+            recommendationsText.setVisibility(View.VISIBLE);
+        }else {
             riskLevel.setText("Risk: LOW");
             riskLevel.setTextColor(getResources().getColor(android.R.color.holo_green_dark));
-            sunscreenReminder.setVisibility(View.VISIBLE);
-        } else {
-            riskLevel.setText("Risk: MINIMAL");
-            riskLevel.setTextColor(getResources().getColor(android.R.color.darker_gray));
-            sunscreenReminder.setVisibility(View.GONE);
+            recommendationsText.setText(lowRec);
+            recommendationsText.setVisibility(View.VISIBLE);
         }
     }
 

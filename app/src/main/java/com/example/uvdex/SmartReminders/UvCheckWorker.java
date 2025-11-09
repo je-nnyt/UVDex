@@ -182,7 +182,7 @@ public class UvCheckWorker extends Worker {
 //            return -1; // not Uv values in recent samples
 //        }
 //        return  totalUv/readingCount;
-        return 10.5;
+        return 1.2;
      }
 
 }
