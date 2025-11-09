@@ -199,13 +199,13 @@ public class HomeFragment extends Fragment {
                     if (lastApplicationTime != null) {
                         long currentTime = System.currentTimeMillis();
                         long timeDiff = currentTime - lastApplicationTime;
-                        long threeHoursInMillis = 3 * 60 * 60 * 1000;
+                        long twoHoursInMillis = 2 * 60 * 60 * 1000;
 
                         Log.d("SunscreenDebug", "Time difference: " + timeDiff + " ms");
-                        Log.d("SunscreenDebug", "3 hours in ms: " + threeHoursInMillis + " ms");
+                        Log.d("SunscreenDebug", "2 hours in ms: " + twoHoursInMillis + " ms");
 
-                        if (timeDiff < threeHoursInMillis) {
-                            long remainingTime = threeHoursInMillis - timeDiff;
+                        if (timeDiff < twoHoursInMillis) {
+                            long remainingTime = twoHoursInMillis - timeDiff;
                             startCountdownTimer(remainingTime);
                             Toast.makeText(getContext(),
                                     "Please wait until the timer expires to apply again",
@@ -282,7 +282,7 @@ public class HomeFragment extends Fragment {
                 .addOnSuccessListener(aVoid -> {
                     Toast.makeText(getContext(), "Sunscreen application recorded! (Total today: " + newCount + ")", Toast.LENGTH_SHORT).show();
                     // Start the 3-hour countdown
-                    startCountdownTimer(3 * 60 * 60 * 1000);
+                    startCountdownTimer(2 * 60 * 60 * 1000);
                 })
                 .addOnFailureListener(e -> {
                     Toast.makeText(getContext(), "Failed to record application", Toast.LENGTH_SHORT).show();
@@ -299,8 +299,9 @@ public class HomeFragment extends Fragment {
                 .addOnSuccessListener(aVoid -> {
                     Toast.makeText(getContext(), "Sunscreen application recorded!", Toast.LENGTH_SHORT).show();
                     // Start the 3-hour countdown
-                    startCountdownTimer(3 * 60 * 60 * 1000);
+                    startCountdownTimer(2 * 60 * 60 * 1000);
                     loadLastApplicationTime();
+
                 })
                 .addOnFailureListener(e -> {
                     Toast.makeText(getContext(), "Failed to record application", Toast.LENGTH_SHORT).show();
@@ -336,7 +337,7 @@ public class HomeFragment extends Fragment {
                 sunscreenButton.setText("I applied sunscreen");
                 isTimerRunning = false;
                 timeRemaining = 0;
-
+                clearCountdownState();
             }
         }.start();
     }
@@ -413,11 +414,11 @@ public class HomeFragment extends Fragment {
                     if (lastApplicationTime != null) {
                         long currentTime = System.currentTimeMillis();
                         long timeDiff = currentTime - lastApplicationTime;
-                        long threeHoursInMillis = 3 * 60 * 60 * 1000;
+                        long twoHoursInMillis = 2 * 60 * 60 * 1000;
 
-                        if (timeDiff < threeHoursInMillis) {
+                        if (timeDiff < twoHoursInMillis) {
                             // Start countdown with remaining time
-                            long remainingTime = threeHoursInMillis - timeDiff;
+                            long remainingTime = twoHoursInMillis - timeDiff;
                             startCountdownTimer(remainingTime);
                         } else {
                             // Timer expired, enable button

@@ -1,3 +1,5 @@
+
+
 plugins {
     alias(libs.plugins.android.application)
     id ("com.google.gms.google-services")
@@ -56,4 +58,9 @@ dependencies {
     testImplementation(libs.junit)
     androidTestImplementation(libs.ext.junit)
     androidTestImplementation(libs.espresso.core)
+
+    // for Chart on Statistics page
+    implementation (libs.mpandroidchart)
+
+
 }
