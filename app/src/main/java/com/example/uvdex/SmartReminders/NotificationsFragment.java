@@ -79,11 +79,6 @@ public class NotificationsFragment extends Fragment {
             NotificationsDialog dialogFragment = new NotificationsDialog();
             dialogFragment.show(getParentFragmentManager(),"AddAlarmDialog");
         });
-//        fabAddAlarm.setOnClickListener(v -> {
-//            NotificationsDialog dialogFragment = new NotificationsDialog();
-//            dialogFragment.setTargetFragment(NotificationsFragment.this, 0);
-//            dialogFragment.show(getParentFragmentManager(), "AddAlarmDialog");
-//        });
 
         // Load any existing alerts when the screen first appears
         loadAndDisplaySmartAlert();
@@ -152,13 +147,17 @@ public class NotificationsFragment extends Fragment {
                                 });
 
                                 //Fetch data from document
-                                long startHour = document.getLong("startHour");
-                                long endHour = document.getLong("endHour");
-                                long uvThreshold = document.getLong("uvThreshold");
+                                long startTimeInMinutes = document.contains("startTimeInMinutes") ? document.getLong("startTimeInMinutes") : 0L;
+                                long endTimeInMinutes = document.contains("endTimeInMinutes") ? document.getLong("endTimeInMinutes") : 0L;
+                                long uvThreshold = document.contains("uvThreshold") ? document.getLong("uvThreshold") : 0L;
                                 boolean isEnabled = document.contains("enabled") ? document.getBoolean("enabled") : true;
 
+                                long startHour = startTimeInMinutes / 60;
+                                long startMinute = startTimeInMinutes % 60;
+                                long endHour = endTimeInMinutes / 60;
+                                long endMinute = endTimeInMinutes % 60;
                                 //Display views
-                                timeView.setText(String.format(Locale.getDefault(), "%02d:00 - %02d:00", startHour, endHour));
+                                timeView.setText(String.format(Locale.getDefault(), "%02d:%02d - %02d:%02d", startHour, startMinute, endHour, endMinute));
                                 repeatView.setText(String.format("On when UV Index: %d", uvThreshold));
                                 alarmSwitch.setChecked(isEnabled);
 

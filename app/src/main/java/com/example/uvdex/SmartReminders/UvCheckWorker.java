@@ -51,64 +51,102 @@ public class UvCheckWorker extends Worker {
                 return  Result.success();
             }
 
-            int currentHour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
-            double avgUv = getAverageUvIndex(userId);
+            Calendar cal = Calendar.getInstance();
+            int currentHour = cal.get(Calendar.HOUR_OF_DAY);
+            int currentMinute = cal.get(Calendar.MINUTE);
+            int currentTimeInMinutes = currentHour * 60 + currentMinute;
 
+            double avgUv = getAverageUvIndex(userId);
             if(avgUv < 0 ){
                 Log.d(TAG, "No recent UV readings found.");
                 return Result.success();
             }
 
-            // Loop through each alarm
-            for (DocumentSnapshot alarmDoc : settingsQuery.getDocuments()) {
-                // Check specific alarm is enabled
-                boolean isEnabled = alarmDoc.contains("enabled") ? alarmDoc.getBoolean("enabled") : true;
-                if (!isEnabled) {
-                    continue; // Skip this alarm if it's disabled
-                }
-
-                // Extract settings from the current alarm document
-                long uvThreshold = alarmDoc.getLong("uvThreshold");
-                long startHour = alarmDoc.getLong("startHour");
-                long endHour = alarmDoc.getLong("endHour");
-                String customMessage = alarmDoc.getString("customMessage");
-                long frequencyHours = alarmDoc.contains("frequencyHours") ? alarmDoc.getLong("frequencyHours") : 2;
-                long lastNotificationTimestamp = alarmDoc.contains("last_notification_timestamp") ? alarmDoc.getLong("last_notification_timestamp") : 0;
-
-                // Check if the current time is within this alarm's active hours
-                if (currentHour < startHour || currentHour >= endHour) {
-                    continue; // Not within this alarm's active hours, check next alarm
-                }
-
-                //Check if the average UV index is above this alarm's threshold
-                if (avgUv < uvThreshold) {
-                    continue; // UV is not high enough for this alarm, check next alarm
-                }
-
-                //Check if enough time has passed since the last notification for this alarm
-                long currentTime = System.currentTimeMillis();
-
-                //Only check the time interval if no notification has been sent before
-                if(lastNotificationTimestamp != 0) {
-                    long requiredIntervalMillis = TimeUnit.HOURS.toMillis(frequencyHours);
-                    if (currentTime - lastNotificationTimestamp < requiredIntervalMillis) {
-                        continue; // Not enough time has passed for this alarm, check next alarm
-                    }
-                }
-
-                // If all checks pass, send the notification and update the timestamp
-                Log.d(TAG, "All conditions met for alarm: " + alarmDoc.getId() + ". Sending notification.");
-                sendNotification(customMessage);
-
-                // Update the timestamp for the specific document that triggered the notification
-                Tasks.await(alarmDoc.getReference().update("last_notification_timestamp", currentTime));
-            }
+            //Loop through each alarm
+            for (DocumentSnapshot alarmDoc : settingsQuery.getDocuments())
+                verifyValiditySendNotifs(alarmDoc, currentTimeInMinutes, avgUv);
             return Result.success();
 
         } catch (ExecutionException | InterruptedException e){
             return  Result.failure();
         }
     }
+
+    private void verifyValiditySendNotifs(DocumentSnapshot alarmDoc, int currentTimeInMinutes, double avgUv) throws ExecutionException, InterruptedException {
+        //Check specific alarm is enabled
+        boolean isEnabled = alarmDoc.contains("enabled") ? alarmDoc.getBoolean("enabled") : true;
+        if (!isEnabled) {
+            return;
+        }
+
+        // Extract settings from the current alarm document
+        long uvThreshold = alarmDoc.contains("uvThreshold") ? alarmDoc.getLong("uvThreshold") : 15L; // High default to prevent false triggers
+        long startTimeInMinutes = alarmDoc.contains("startTimeInMinutes") ? alarmDoc.getLong("startTimeInMinutes") : -1L;
+        long endTimeInMinutes = alarmDoc.contains("endTimeInMinutes") ? alarmDoc.getLong("endTimeInMinutes") : -1L;
+        String customMessage = alarmDoc.getString("customMessage");
+        long frequencyHours = alarmDoc.contains("frequencyHours") ? alarmDoc.getLong("frequencyHours") : 2L;
+        long lastNotificationTimestamp = alarmDoc.contains("last_notification_timestamp") ? alarmDoc.getLong("last_notification_timestamp") : 0L;
+
+
+        // Check if time stored in db
+        if (startTimeInMinutes ==-1 || endTimeInMinutes == -1){
+            return;
+        }
+
+        //Check if the current time is within the alarm's active hours
+        boolean isInRange;
+        isInRange = ifStartEndHour(startTimeInMinutes, endTimeInMinutes, currentTimeInMinutes);
+
+        if(!isInRange) {
+            return;
+        }
+
+        //Check if the average UV index is above this alarm's threshold
+        if (avgUv < uvThreshold) {
+            return;
+        }
+
+        //Check if enough time has passed since the last notification for this alarm
+        long currentTime = System.currentTimeMillis();
+
+        //Only check the time interval if no notification has been sent before
+        if (isFrequency(lastNotificationTimestamp, frequencyHours, currentTime))
+            return;
+
+        // If all checks pass, send the notification and update the timestamp
+        Log.d(TAG, "All conditions met for alarm: " + alarmDoc.getId() + ". Sending notification.");
+        sendNotification(customMessage);
+
+        // Update the timestamp for the specific document that triggered the notification
+        Tasks.await(alarmDoc.getReference().update("last_notification_timestamp", currentTime));
+    }
+
+    private static boolean isFrequency(long lastNotificationTimestamp, long frequencyHours, long currentTime) {
+        if(lastNotificationTimestamp != 0) {
+            long requiredIntervalMillis = TimeUnit.HOURS.toMillis(frequencyHours);
+            if (currentTime - lastNotificationTimestamp < requiredIntervalMillis) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean ifStartEndHour(long startTimeInMinutes, long endTimeInMinutes, int currentTimeInMinutes) {
+        boolean isInRange;
+        if (startTimeInMinutes <= endTimeInMinutes){
+            //same-day range
+            isInRange = currentTimeInMinutes >= startTimeInMinutes;
+        } else {
+            //overnight range
+            isInRange = currentTimeInMinutes >= startTimeInMinutes;
+        }
+
+        if(endTimeInMinutes == 0 && startTimeInMinutes > 0){
+            isInRange = currentTimeInMinutes >= startTimeInMinutes;
+        }
+        return isInRange;
+    }
+
     private void sendNotification(String message){
         Intent intent = new Intent(getApplicationContext(), AlarmReceiver.class);
         intent.putExtra("message", message);

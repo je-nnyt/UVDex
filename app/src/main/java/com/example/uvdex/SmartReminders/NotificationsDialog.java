@@ -25,12 +25,13 @@ import java.util.concurrent.TimeUnit;
 // Handles the dialog to add alarm
 public class NotificationsDialog extends DialogFragment {
 
+    public static final int NUMBER_OF_MINUTES_IN_1_HOUR = 60;
     private Spinner spinnerFrequency, spinnerUvThreshold;
     private Button btnStartTime, btnEndTime, btnSaveReminder, btnDisableReminder;
     private ImageButton btnExit;
     private EditText editTextMessage;
-    private int startHour = -1;
-    private int endHour = -1;
+    private int startHour = -1, startMinute =-1;
+    private int endHour = -1, endMinute =-1 ;
 
     // Firebase
     private FirebaseFirestore db;
@@ -58,7 +59,9 @@ public class NotificationsDialog extends DialogFragment {
         btnEndTime = view.findViewById(com.example.uvdex.R.id.btnEndTime);
         editTextMessage = view.findViewById(com.example.uvdex.R.id.editTxt_Message);
         btnSaveReminder = view.findViewById(R.id.btnSaveReminder);
-        //btnDisableReminder = view.findViewById(R.id.btnDisableReminder);
+
+        btnStartTime.setText("Start Time");
+        btnEndTime.setText("End Time");
 
         btnStartTime.setOnClickListener(v -> showTimePickerDialog(true));
         btnEndTime.setOnClickListener(v -> showTimePickerDialog(false));
@@ -72,7 +75,7 @@ public class NotificationsDialog extends DialogFragment {
 
         setupSpinners();
         //Load previously saved settings from Firebase
-        loadExistingPrefs();
+
 
         return view;
     }
@@ -81,7 +84,7 @@ public class NotificationsDialog extends DialogFragment {
             return;
         }
         //frequency dropdown
-        String[] frequencies = {"Every 1 hour", "Every 2 hours", "Every 3 hours", "Every 4 hours"};
+        String[] frequencies = {"Every 0 hour", "Every 1 hour", "Every 2 hours", "Every 3 hours", "Every 4 hours"};
         ArrayAdapter<String> frequencyAdapter = new ArrayAdapter<>(getContext(), android.R.layout.simple_spinner_item, frequencies);
         frequencyAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         spinnerFrequency.setAdapter(frequencyAdapter);
@@ -95,20 +98,23 @@ public class NotificationsDialog extends DialogFragment {
 
     private void showTimePickerDialog(boolean isStartTime) {
         if(getContext() == null) return;
-        int currentHour = isStartTime ? (startHour != -1 ? startHour : 12) : (endHour != -1 ? endHour : 12);
+        int currentHour = isStartTime ? (startHour != -1 ? startHour : 9) : (endHour != -1 ? endHour : 5); // By default 9-5pm
+        int currentMinute = isStartTime ? (startMinute != -1 ? startMinute : 0) : (endMinute != -1 ? endMinute : 0);
 
         TimePickerDialog timePickerDialog = new TimePickerDialog(getContext(),(view, hourOfDay, minuteOfHour) -> {
-            String time = String.format(Locale.getDefault(), "%02d:00", hourOfDay);
+            String time = String.format(Locale.getDefault(), "%02d:%02d", hourOfDay, minuteOfHour);
             if (isStartTime){
                 //Start time button clicked
                 btnStartTime.setText(String.format("Start: %s", time));
                 startHour = hourOfDay;
+                startMinute = minuteOfHour;
             } else {
                 //End time button clicked
                 btnEndTime.setText(String.format("End: %s", time));
                 endHour=hourOfDay;
+                endMinute=minuteOfHour;
             }
-        }, currentHour, 0, true); // Default to 0 minutes and 24-hour view
+        }, currentHour, currentMinute, true);
         timePickerDialog.show();
     }
     private void saveSmartReminder(){
@@ -123,10 +129,20 @@ public class NotificationsDialog extends DialogFragment {
             return;
         }
 
-        if (startHour >= endHour){
+        //convert time to total minutes
+        int startTimeInMinutes = startHour * NUMBER_OF_MINUTES_IN_1_HOUR + startMinute;
+        int endTimeInMinutes = endHour * NUMBER_OF_MINUTES_IN_1_HOUR + endMinute;
+
+        if (endTimeInMinutes < startTimeInMinutes && endTimeInMinutes != 0){
             Toast.makeText(getContext(),"The start time must be before the end time", Toast.LENGTH_SHORT).show();
             return;
         }
+
+        if(startTimeInMinutes == endTimeInMinutes){
+            Toast.makeText(getContext(), "The start and end times must be different", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
         // Get current user
         FirebaseUser currentUser = auth.getCurrentUser();
         if(currentUser == null) {
@@ -138,11 +154,12 @@ public class NotificationsDialog extends DialogFragment {
         //Save settings to a Firestore document (Your comment is preserved)
         Map<String, Object> reminderSettings = new HashMap<>();
         reminderSettings.put("uvThreshold", uvThreshold);
-        reminderSettings.put("startHour", startHour);
-        reminderSettings.put("endHour", endHour);
+        reminderSettings.put("startTimeInMinutes", startTimeInMinutes);
+        reminderSettings.put("endTimeInMinutes", endTimeInMinutes);
         reminderSettings.put("frequencyHours", frequencyHours);
         reminderSettings.put("customMessage", customMessage);
         reminderSettings.put("last_notification_timestamp", 0);
+        reminderSettings.put("enabled", true);
 
         db.collection("users").document(userId).collection("settings")
                 .add(reminderSettings)
@@ -155,10 +172,7 @@ public class NotificationsDialog extends DialogFragment {
                     if(getContext() != null) {
                         Toast.makeText(getContext(), "Smart Alert Saved", Toast.LENGTH_SHORT).show();
                     }
-                    //Refresh the list
-//                    if(getParentFragment() instanceof NotificationsFragment){
-//                        ((NotificationsFragment) getParentFragment()).loadAndDisplaySmartAlert();
-//                    }
+
                     Bundle result = new Bundle();
                     result.putBoolean("isNewAlarm",true);
                     getParentFragmentManager().setFragmentResult("alarmSaved", result);
@@ -181,62 +195,63 @@ public class NotificationsDialog extends DialogFragment {
         );
     }
 
+    //To test what happens if you enable after disable
     private void disableSmartReminder() {
         if(getContext() == null) return;
         FirebaseUser currentUser = auth.getCurrentUser();
         if (currentUser == null) return;
         String userId = currentUser.getUid();
 
-        // Delete the settings from Firestore
+        //Delete the settings from Firestore
         db.collection("users").document(userId).collection("settings").document("smartReminder")
                 .delete()
                 .addOnSuccessListener(aVoid -> {
-                    // Cancel the background worker
+                    //Cancel the background worker
                     WorkManager.getInstance(requireContext()).cancelUniqueWork("UvCheckWorker");
                     Toast.makeText(getContext(), "Smart Alert Disabled.", Toast.LENGTH_SHORT).show();
-                    // Clear the UI fields to give user feedback
+                    //Clear the UI fields to give user feedback
                     clearUiFields();
                 })
                 .addOnFailureListener(e -> Toast.makeText(getContext(), "Could not disable alert.", Toast.LENGTH_SHORT).show());
     }
 
-    private void loadExistingPrefs(){
-        FirebaseUser currentUser = auth.getCurrentUser();
-        if( currentUser == null || getContext() == null) return;
-        String userId = currentUser.getUid();
-
-        db.collection("users").document(userId).collection("settings").document("smartReminder")
-                .get()
-                .addOnSuccessListener(documentSnapshot -> {
-                    if(documentSnapshot.exists() && getContext() != null ){
-                        startHour = documentSnapshot.getLong("startHour").intValue();
-                        endHour = documentSnapshot.getLong("endHour").intValue();
-
-                        btnStartTime.setText(String.format(Locale.getDefault(), "Start: %02d:00", startHour));
-                        btnEndTime.setText(String.format(Locale.getDefault(),"End: %02d:00", endHour));
-
-                        editTextMessage.setText(documentSnapshot.getString("customMessage"));
-
-                        if (documentSnapshot.contains("frequencyHours")) {
-                            int freqPos = documentSnapshot.getLong("frequencyHours").intValue() - 1;
-                            if (freqPos >= 0 && freqPos < spinnerFrequency.getCount()) {
-                                spinnerFrequency.setSelection(freqPos);
-                            }
-                        }
-                        if (documentSnapshot.contains("uvThreshold")) {
-                            int uvValue = documentSnapshot.getLong("uvThreshold").intValue();
-                            ArrayAdapter<Integer> adapter = (ArrayAdapter<Integer>) spinnerUvThreshold.getAdapter();
-                            int uvPos = adapter.getPosition(uvValue);
-                            if (uvPos >= 0) {
-                                spinnerUvThreshold.setSelection(uvPos);
-                            }
-                        }
-                    } else if (getContext() != null) {
-                        // If no settings exist, ensure the UI is cleared
-                        clearUiFields();
-                    }
-                });
-    }
+//    private void loadExistingPrefs(){
+//        FirebaseUser currentUser = auth.getCurrentUser();
+//        if( currentUser == null || getContext() == null) return;
+//        String userId = currentUser.getUid();
+//
+//        db.collection("users").document(userId).collection("settings").document("smartReminder")
+//                .get()
+//                .addOnSuccessListener(documentSnapshot -> {
+//                    if(documentSnapshot.exists() && getContext() != null ){
+//                        startHour = documentSnapshot.getLong("startHour").intValue();
+//                        endHour = documentSnapshot.getLong("endHour").intValue();
+//
+//                        btnStartTime.setText(String.format(Locale.getDefault(), "Start: %02d:00", startHour));
+//                        btnEndTime.setText(String.format(Locale.getDefault(),"End: %02d:00", endHour));
+//
+//                        editTextMessage.setText(documentSnapshot.getString("customMessage"));
+//
+//                        if (documentSnapshot.contains("frequencyHours")) {
+//                            int freqPos = documentSnapshot.getLong("frequencyHours").intValue() - 1;
+//                            if (freqPos >= 0 && freqPos < spinnerFrequency.getCount()) {
+//                                spinnerFrequency.setSelection(freqPos);
+//                            }
+//                        }
+//                        if (documentSnapshot.contains("uvThreshold")) {
+//                            int uvValue = documentSnapshot.getLong("uvThreshold").intValue();
+//                            ArrayAdapter<Integer> adapter = (ArrayAdapter<Integer>) spinnerUvThreshold.getAdapter();
+//                            int uvPos = adapter.getPosition(uvValue);
+//                            if (uvPos >= 0) {
+//                                spinnerUvThreshold.setSelection(uvPos);
+//                            }
+//                        }
+//                    } else if (getContext() != null) {
+//                        // If no settings exist, ensure the UI is cleared
+//                        clearUiFields();
+//                    }
+//                });
+//    }
 
     private void clearUiFields() {
         if (!isAdded()) return; // Check if fragment is attached to an activity
