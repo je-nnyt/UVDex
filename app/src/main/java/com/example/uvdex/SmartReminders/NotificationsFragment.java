@@ -134,6 +134,23 @@ public class NotificationsFragment extends Fragment {
                                 Switch alarmSwitch = alertCard.findViewById(R.id.alarmSwitch);
                                 ImageButton deleteBtn = alertCard.findViewById(R.id.deleteBtn);
 
+                                //Add a listener for the alarm switch
+                                alarmSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
+                                    db.collection("users").document(userId).collection("settings").document(alarmId)
+                                            .update("enabled", isChecked)
+                                            .addOnSuccessListener( aVoid ->{
+                                                Log.d("Firestore", "Alarm" + alarmId + "enabled status updated to " + isChecked);
+                                            })
+                                            .addOnFailureListener(e -> {
+                                                //update fails
+                                                Log.e("Firestore", "Failed to update alarm " + alarmId, e);
+                                                buttonView.setChecked(!isChecked);
+                                                if (getContext() != null) {
+                                                    Toast.makeText(getContext(), "Failed to update setting.", Toast.LENGTH_SHORT).show();
+                                                }
+                                            });
+                                });
+
                                 //Fetch data from document
                                 long startHour = document.getLong("startHour");
                                 long endHour = document.getLong("endHour");
