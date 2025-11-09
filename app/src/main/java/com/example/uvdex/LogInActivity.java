@@ -14,6 +14,7 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.DatabaseReference;
 
@@ -58,6 +59,19 @@ public class LogInActivity extends AppCompatActivity{
             Intent intent = new Intent(LogInActivity.this, ForgotPasswordActivity.class);
             startActivity(intent);
         });
+    }
+
+    @Override
+    public void onStart(){
+        super.onStart();
+        //Check if user signed in
+        FirebaseUser currentUser = mAuth.getCurrentUser();
+        if(currentUser != null){
+            //user already logged in, so redirect to the homepage
+            Intent intent = new Intent(LogInActivity.this, MainActivity.class);
+            startActivity(intent);
+            finish();
+        } // else user remains on the login/signup page
     }
 
     private void initializeTextViews() {
