@@ -127,7 +127,7 @@ public class NotificationsFragment extends Fragment {
                                 TextView timeView = alertCard.findViewById(R.id.timeText);
                                 TextView repeatView = alertCard.findViewById(R.id.repeatText);
                                 Switch alarmSwitch = alertCard.findViewById(R.id.alarmSwitch);
-                                ImageButton deleteBtn = alertCard.findViewById(R.id.deleteBtn);
+
 
                                 //Add a listener of the entire card for modification of settings
                                 alertCard.setOnClickListener(v ->{

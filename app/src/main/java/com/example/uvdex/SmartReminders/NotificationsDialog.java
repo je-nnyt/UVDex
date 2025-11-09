@@ -117,15 +117,14 @@ public class NotificationsDialog extends DialogFragment {
         if (getContext() == null) {
             return;
         }
-        //frequency dropdown
-        // Include every 0 hour only for testing purposes
+        //frequency dropdown NOTE: Include 0 hour for testing purposes
         String[] frequencies = {"Every 0 hour", "Every 1 hour", "Every 2 hours", "Every 3 hours", "Every 4 hours"};
         ArrayAdapter<String> frequencyAdapter = new ArrayAdapter<>(getContext(), android.R.layout.simple_spinner_item, frequencies);
         frequencyAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         spinnerFrequency.setAdapter(frequencyAdapter);
 
         //uv threshold dropdown
-        Integer[] uvLevels = {0,3,4,5,6,7,8,9,10,11}; //To change
+        Integer[] uvLevels = {0,3,4,5,6,7,8,9,10,11}; //NOTE: 0 is only added for testing purposes
         ArrayAdapter<Integer> uvThresholdAdapter = new ArrayAdapter<>(getContext(), android.R.layout.simple_spinner_item, uvLevels);
         uvThresholdAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         spinnerUvThreshold.setAdapter(uvThresholdAdapter);
@@ -327,7 +326,6 @@ public class NotificationsDialog extends DialogFragment {
         if (customMessage != null) {
             editTextMessage.setText(customMessage);
         }
-
         loadFrequencyHoursField(documentSnapshot);
         loadUvThresholdSpinner(documentSnapshot);
     }
