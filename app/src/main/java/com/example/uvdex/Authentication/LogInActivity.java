@@ -1,7 +1,6 @@
-package com.example.uvdex;
+package com.example.uvdex.Authentication;
 import android.content.Intent;
 import android.os.Bundle;
-import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.TextView;
@@ -13,10 +12,11 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import com.example.uvdex.ForgotPasswordActivity;
+import com.example.uvdex.MainActivity;
+import com.example.uvdex.R;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
-import com.google.firebase.database.FirebaseDatabase;
-import com.google.firebase.database.DatabaseReference;
 
 public class LogInActivity extends AppCompatActivity{
     private EditText editTextEmail, editTextPassword;
@@ -64,7 +64,7 @@ public class LogInActivity extends AppCompatActivity{
     @Override
     public void onStart(){
         super.onStart();
-        //Check if user signed in
+        //Check if user logged in
         FirebaseUser currentUser = mAuth.getCurrentUser();
         if(currentUser != null){
             //user already logged in, so redirect to the homepage

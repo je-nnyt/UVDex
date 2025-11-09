@@ -1,4 +1,4 @@
-package com.example.uvdex;
+package com.example.uvdex.SmartReminders;
 
 import android.app.TimePickerDialog;
 import android.os.Bundle;
@@ -13,6 +13,7 @@ import androidx.work.ExistingPeriodicWorkPolicy;
 import androidx.work.PeriodicWorkRequest;
 import androidx.work.WorkManager;
 
+import com.example.uvdex.R;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.*;
@@ -43,19 +44,19 @@ public class NotificationsDialog extends DialogFragment {
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container,
                              Bundle savedInstanceState) {
-        View view = inflater.inflate(R.layout.dialog_add_alarm, container, false);
+        View view = inflater.inflate(com.example.uvdex.R.layout.dialog_add_alarm, container, false);
 
         // Initialize Firebase
         db = FirebaseFirestore.getInstance();
         auth = FirebaseAuth.getInstance();
 
         // Initialize views
-        btnExit = view.findViewById(R.id.exitBtn);
-        spinnerFrequency = view.findViewById(R.id.spinnerFrequency);
-        spinnerUvThreshold = view.findViewById(R.id.spinnerUvThreshold);
-        btnStartTime = view.findViewById(R.id.btnStartTime);
-        btnEndTime = view.findViewById(R.id.btnEndTime);
-        editTextMessage = view.findViewById(R.id.editTxt_Message);
+        btnExit = view.findViewById(com.example.uvdex.R.id.exitBtn);
+        spinnerFrequency = view.findViewById(com.example.uvdex.R.id.spinnerFrequency);
+        spinnerUvThreshold = view.findViewById(com.example.uvdex.R.id.spinnerUvThreshold);
+        btnStartTime = view.findViewById(com.example.uvdex.R.id.btnStartTime);
+        btnEndTime = view.findViewById(com.example.uvdex.R.id.btnEndTime);
+        editTextMessage = view.findViewById(com.example.uvdex.R.id.editTxt_Message);
         btnSaveReminder = view.findViewById(R.id.btnSaveReminder);
         //btnDisableReminder = view.findViewById(R.id.btnDisableReminder);
 
@@ -154,9 +155,13 @@ public class NotificationsDialog extends DialogFragment {
                     if(getContext() != null) {
                         Toast.makeText(getContext(), "Smart Alert Saved", Toast.LENGTH_SHORT).show();
                     }
-                    if(getParentFragment() instanceof NotificationsFragment){
-                        ((NotificationsFragment) getParentFragment()).loadAndDisplaySmartAlert();
-                    }
+                    //Refresh the list
+//                    if(getParentFragment() instanceof NotificationsFragment){
+//                        ((NotificationsFragment) getParentFragment()).loadAndDisplaySmartAlert();
+//                    }
+                    Bundle result = new Bundle();
+                    result.putBoolean("isNewAlarm",true);
+                    getParentFragmentManager().setFragmentResult("alarmSaved", result);
                     dismiss();
                 })
                 .addOnFailureListener(e -> {

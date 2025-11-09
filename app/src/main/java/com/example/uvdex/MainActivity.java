@@ -1,6 +1,5 @@
 package com.example.uvdex;
 
-import android.content.Intent;
 import android.os.Bundle;
 
 import androidx.activity.EdgeToEdge;
@@ -12,6 +11,7 @@ import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentTransaction;
 
+import com.example.uvdex.SmartReminders.NotificationsFragment;
 import com.example.uvdex.databinding.ActivityMainBinding;
 
 import com.google.firebase.FirebaseApp;

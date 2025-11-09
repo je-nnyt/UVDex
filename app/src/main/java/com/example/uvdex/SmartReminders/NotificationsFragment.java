@@ -1,4 +1,4 @@
-package com.example.uvdex;
+package com.example.uvdex.SmartReminders;
 
 import android.Manifest;
 import android.content.pm.PackageManager;
@@ -16,8 +16,12 @@ import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentResultListener;
+
+import com.example.uvdex.R;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
@@ -52,6 +56,17 @@ public class NotificationsFragment extends Fragment {
         emptyState = view.findViewById(R.id.emptyState);
         FloatingActionButton fabAddAlarm = view.findViewById(R.id.fabAddAlarm);
 
+        //Set up a listener to wait for a result from the dialog
+        getParentFragmentManager().setFragmentResultListener("alarmSaved", this, new FragmentResultListener() {
+                    @Override
+                    public void onFragmentResult(@NonNull String requestKey, @NonNull Bundle result) {
+                        if(result.getBoolean("isNewAlarm")){
+                            //refresh the list
+                            loadAndDisplaySmartAlert();
+                        }
+                    }
+                });
+
         //Ask for permissions (runs on Android 13 +
         if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU){
             if (ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
@@ -60,10 +75,15 @@ public class NotificationsFragment extends Fragment {
         }
 
         // user clicks on the + button
-        fabAddAlarm.setOnClickListener(v -> {
+        fabAddAlarm.setOnClickListener(v->{
             NotificationsDialog dialogFragment = new NotificationsDialog();
-            dialogFragment.show(getParentFragmentManager(), "AddAlarmDialog");
+            dialogFragment.show(getParentFragmentManager(),"AddAlarmDialog");
         });
+//        fabAddAlarm.setOnClickListener(v -> {
+//            NotificationsDialog dialogFragment = new NotificationsDialog();
+//            dialogFragment.setTargetFragment(NotificationsFragment.this, 0);
+//            dialogFragment.show(getParentFragmentManager(), "AddAlarmDialog");
+//        });
 
         // Load any existing alerts when the screen first appears
         loadAndDisplaySmartAlert();

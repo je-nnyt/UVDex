@@ -1,4 +1,4 @@
-package com.example.uvdex;
+package com.example.uvdex.SmartReminders;
 
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -7,6 +7,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
 import androidx.core.app.NotificationCompat;
+
+import com.example.uvdex.R;
 
 public class AlarmReceiver extends BroadcastReceiver {
 

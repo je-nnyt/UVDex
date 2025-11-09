@@ -20,7 +20,7 @@
             android:name=".ForgotPasswordActivity"
             android:exported="false" />
         <activity
-            android:name=".LogInActivity"
+            android:name=".Authentication.LogInActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -29,14 +29,14 @@
             </intent-filter>
         </activity>
         <activity
-            android:name=".SignUpActivity"
+            android:name=".Authentication.SignUpActivity"
             android:label="SignUpActivity" />
         <activity
             android:name=".MainActivity"
             android:label="MainActivity"
             android:windowSoftInputMode="adjustPan" />
 
-        <receiver android:name=".AlarmReceiver"
+        <receiver android:name=".SmartReminders.AlarmReceiver"
             android:enabled="true"
             android:exported="false" />
 
