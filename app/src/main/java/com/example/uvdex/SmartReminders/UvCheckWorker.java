@@ -14,6 +14,9 @@ import androidx.work.WorkerParameters;
 import com.google.android.gms.tasks.Tasks;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.database.DataSnapshot;
+import com.google.firebase.database.DatabaseReference;
+import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.QuerySnapshot;
@@ -165,30 +168,41 @@ public class UvCheckWorker extends Worker {
 
     private double getAverageUvIndex(String userId) throws ExecutionException, InterruptedException {
         //Comment out for now to test
-//        DatabaseReference userReadingsRef = FirebaseDatabase.getInstance()
-//                .getReference("readings")
-//                .child(userId)
-//                .child("samples");
-//        long oneMinuteAgo = System.currentTimeMillis() -TimeUnit.SECONDS.toMillis(60);
-//        DataSnapshot snapshot = Tasks.await(userReadingsRef.orderByChild("timestamp").startAt(oneMinuteAgo).get());
-//
-//        if(!snapshot.exists()){
-//            return -1; // no recent readings
-//        }
-//
-//        double totalUv =0;
-//        long readingCount = 0;
-//        for (DataSnapshot sample: snapshot.getChildren()){
-//            if(sample.child("uv").exists()){
-//                totalUv += sample.child("uv").getValue(Double.class);
-//                readingCount ++;
-//            }
-//        }
-//        if (readingCount == 0){
-//            return -1; // not Uv values in recent samples
-//        }
-//        return  totalUv/readingCount;
-        return 1.2;
+        try {
+            DatabaseReference userReadingsRef = FirebaseDatabase.getInstance()
+                    .getReference("readings")
+                    .child(userId)
+                    .child("samples");
+            long oneMinuteAgo = System.currentTimeMillis() -TimeUnit.SECONDS.toMillis(60);
+            DataSnapshot snapshot = Tasks.await(userReadingsRef.orderByChild("ts").startAt(oneMinuteAgo).get());
+
+            if(!snapshot.exists()){
+                return -1; // no recent readings
+            }
+
+            double totalUv =0;
+            long readingCount = 0;
+            for (DataSnapshot sample: snapshot.getChildren()){
+                Double uvValue = sample.child("uv").getValue(Double.class);
+                Long timestamp = sample.child("ts").getValue(Long.class);
+
+                if(uvValue != null && timestamp != null){
+                    totalUv += uvValue;
+                    readingCount++;
+                }
+                if(sample.child("uv").exists() && sample.child("tp").exists()){
+                    totalUv += sample.child("uv").getValue(Double.class);
+                    readingCount ++;
+                }
+            }
+            if (readingCount == 0){
+                return -1; // no Uv values in recent samples
+            }
+            return  totalUv/readingCount;
+        } catch (ExecutionException e) {
+            Log.e(TAG, "Error: " + e.getMessage());
+            return -1;
+        }
      }
 
 }
