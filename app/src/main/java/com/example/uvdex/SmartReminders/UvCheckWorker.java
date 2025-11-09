@@ -87,6 +87,10 @@ public class UvCheckWorker extends Worker {
         long frequencyHours = alarmDoc.contains("frequencyHours") ? alarmDoc.getLong("frequencyHours") : 2L;
         long lastNotificationTimestamp = alarmDoc.contains("last_notification_timestamp") ? alarmDoc.getLong("last_notification_timestamp") : 0L;
 
+        //Log for debug
+        Log.d(TAG, "Alarm " + alarmDoc.getId() + " - UV Threshold from DB: " + uvThreshold);
+        Log.d(TAG, "Hardcoded UV value: 1.2");
+        Log.d(TAG, "UV Check: " + 1.2 + " >= " + uvThreshold + " = " + (1.2 >= uvThreshold));
 
         // Check if time stored in db
         if (startTimeInMinutes ==-1 || endTimeInMinutes == -1){
@@ -109,8 +113,8 @@ public class UvCheckWorker extends Worker {
         //Check if enough time has passed since the last notification for this alarm
         long currentTime = System.currentTimeMillis();
 
-        //Only check the time interval if no notification has been sent before
-        if (isFrequency(lastNotificationTimestamp, frequencyHours, currentTime))
+        //Only check if no notification has been sent before
+        if (isTooSoonForNotifications(lastNotificationTimestamp, frequencyHours, currentTime))
             return;
 
         // If all checks pass, send the notification and update the timestamp
@@ -121,30 +125,34 @@ public class UvCheckWorker extends Worker {
         Tasks.await(alarmDoc.getReference().update("last_notification_timestamp", currentTime));
     }
 
-    private static boolean isFrequency(long lastNotificationTimestamp, long frequencyHours, long currentTime) {
-        if(lastNotificationTimestamp != 0) {
-            long requiredIntervalMillis = TimeUnit.HOURS.toMillis(frequencyHours);
-            if (currentTime - lastNotificationTimestamp < requiredIntervalMillis) {
-                return true;
-            }
+    private static boolean isTooSoonForNotifications(long lastNotificationTimestamp, long frequencyHours, long currentTime) {
+
+        // notifications was never sent before
+        if (lastNotificationTimestamp == 0){
+            return false;
         }
-        return false;
+
+        //notifications was sent before
+            long requiredIntervalMillis = TimeUnit.HOURS.toMillis(frequencyHours);
+
+            //check if enough time has passed
+            if (currentTime - lastNotificationTimestamp < requiredIntervalMillis) {
+                Log.d(TAG, "Frequency check failed - too soon since last notification");
+                return true; // too soon to send notifs
+            }
+
+        return false; //enough time has passed
     }
 
     private static boolean ifStartEndHour(long startTimeInMinutes, long endTimeInMinutes, int currentTimeInMinutes) {
-        boolean isInRange;
         if (startTimeInMinutes <= endTimeInMinutes){
             //same-day range
-            isInRange = currentTimeInMinutes >= startTimeInMinutes;
+            return currentTimeInMinutes >= startTimeInMinutes && currentTimeInMinutes <= endTimeInMinutes;
         } else {
             //overnight range
-            isInRange = currentTimeInMinutes >= startTimeInMinutes;
+            return currentTimeInMinutes >= startTimeInMinutes || currentTimeInMinutes <= endTimeInMinutes;
         }
 
-        if(endTimeInMinutes == 0 && startTimeInMinutes > 0){
-            isInRange = currentTimeInMinutes >= startTimeInMinutes;
-        }
-        return isInRange;
     }
 
     private void sendNotification(String message){
