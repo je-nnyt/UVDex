@@ -11,18 +11,18 @@ import androidx.annotation.NonNull;
 import androidx.work.Worker;
 import androidx.work.WorkerParameters;
 
+import com.example.uvdex.UvRepository;
 import com.google.android.gms.tasks.Tasks;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
-import com.google.firebase.database.DataSnapshot;
-import com.google.firebase.database.DatabaseReference;
-import com.google.firebase.database.FirebaseDatabase;
+import com.google.firebase.database.DatabaseError;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.QuerySnapshot;
 
 import java.util.Calendar;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 
@@ -59,15 +59,16 @@ public class UvCheckWorker extends Worker {
             int currentMinute = cal.get(Calendar.MINUTE);
             int currentTimeInMinutes = currentHour * 60 + currentMinute;
 
-            double avgUv = getAverageUvIndex(userId);
-            if(avgUv < 0 ){
-                Log.d(TAG, "No recent UV readings found.");
+            Double latestUv = getLatestUvFromRepository();
+            if (latestUv == null){
+                Log.d(TAG, "No recent readings found from repository.");
                 return Result.success();
             }
+            Log.d(TAG, "Latest uv reading from uv rep" + latestUv);
 
             //Loop through each alarm
             for (DocumentSnapshot alarmDoc : settingsQuery.getDocuments())
-                verifyValiditySendNotifs(alarmDoc, currentTimeInMinutes, avgUv);
+                verifyValiditySendNotifs(alarmDoc, currentTimeInMinutes, latestUv);
             return Result.success();
 
         } catch (ExecutionException | InterruptedException e){
@@ -92,8 +93,6 @@ public class UvCheckWorker extends Worker {
 
         //Log for debug
         Log.d(TAG, "Alarm " + alarmDoc.getId() + " - UV Threshold from DB: " + uvThreshold);
-        Log.d(TAG, "Hardcoded UV value: 1.2");
-        Log.d(TAG, "UV Check: " + 1.2 + " >= " + uvThreshold + " = " + (1.2 >= uvThreshold));
 
         // Check if time stored in db
         if (startTimeInMinutes ==-1 || endTimeInMinutes == -1){
@@ -109,7 +108,7 @@ public class UvCheckWorker extends Worker {
         }
 
         //Check if the average UV index is above this alarm's threshold
-        if (avgUv < uvThreshold) {
+        if (getLatestUvFromRepository() < uvThreshold) {
             return;
         }
 
@@ -117,7 +116,7 @@ public class UvCheckWorker extends Worker {
         long currentTime = System.currentTimeMillis();
 
         //Only check if no notification has been sent before
-        if (isTooSoonForNotifications(lastNotificationTimestamp, frequencyHours, currentTime)) return;
+        if (shouldBlockDueToFrequency(lastNotificationTimestamp, frequencyHours, currentTime)) return;
 
         // If all checks pass, send the notification and update the timestamp
         Log.d(TAG, "All conditions met for alarm: " + alarmDoc.getId() + ". Sending notification.");
@@ -127,8 +126,7 @@ public class UvCheckWorker extends Worker {
         Tasks.await(alarmDoc.getReference().update("last_notification_timestamp", currentTime));
     }
 
-    private static boolean isTooSoonForNotifications(long lastNotificationTimestamp, long frequencyHours, long currentTime) {
-
+    private static boolean shouldBlockDueToFrequency(long lastNotificationTimestamp, long frequencyHours, long currentTime) {
         // notifications was never sent before
         if (lastNotificationTimestamp == 0){
             return false;
@@ -146,11 +144,12 @@ public class UvCheckWorker extends Worker {
     }
 
     private static boolean ifStartEndHour(long startTimeInMinutes, long endTimeInMinutes, int currentTimeInMinutes) {
-        if (startTimeInMinutes <= endTimeInMinutes){
+        if (startTimeInMinutes <= endTimeInMinutes){ //9- 19
             //same-day range
             return currentTimeInMinutes >= startTimeInMinutes && currentTimeInMinutes <= endTimeInMinutes;
+
         } else {
-            //overnight range
+            //overnight range // 00 - 3pm
             return currentTimeInMinutes >= startTimeInMinutes || currentTimeInMinutes <= endTimeInMinutes;
         }
 
@@ -166,44 +165,68 @@ public class UvCheckWorker extends Worker {
 
     }
 
-    private double getAverageUvIndex(String userId) throws ExecutionException, InterruptedException {
-        //Comment out for now to test
-        try {
-            DatabaseReference userReadingsRef = FirebaseDatabase.getInstance()
-                    .getReference("readings")
-                    .child(userId)
-                    .child("samples");
-            long oneMinuteAgo = System.currentTimeMillis() -TimeUnit.SECONDS.toMillis(60);
-            DataSnapshot snapshot = Tasks.await(userReadingsRef.orderByChild("ts").startAt(oneMinuteAgo).get());
+    //Fetch latest uv from UvRepository
+    private Double getLatestUvFromRepository() throws ExecutionException, InterruptedException {
+        CompletableFuture<Double> future = new CompletableFuture<>();
+        UvRepository repository = new UvRepository();
 
-            if(!snapshot.exists()){
-                return -1; // no recent readings
+        //Start the repository and provide a one-time callback
+        repository.start(new UvRepository.UvCallback() {
+            @Override
+            public void onValue(Double uvi) {
+                repository.stop(); // Stop listening
+                future.complete(uvi); // Complete with the result
             }
+            @Override
+            public void onError(@NonNull DatabaseError e) {
+                repository.stop(); //Stop listening
+                Log.e(TAG, "UvRepository failed inside UvCheckWorker: " + e.getMessage());
+                future.completeExceptionally(e.toException()); //Failed, complete with an error
+            }
+        });
+        //Blocks the thread and waits for future.complete() to be called
+        return future.get();
+    }
 
-            double totalUv =0;
-            long readingCount = 0;
-            for (DataSnapshot sample: snapshot.getChildren()){
-                Double uvValue = sample.child("uv").getValue(Double.class);
-                Long timestamp = sample.child("ts").getValue(Long.class);
 
-                if(uvValue != null && timestamp != null){
-                    totalUv += uvValue;
-                    readingCount++;
-                }
-                if(sample.child("uv").exists() && sample.child("tp").exists()){
-                    totalUv += sample.child("uv").getValue(Double.class);
-                    readingCount ++;
-                }
-            }
-            if (readingCount == 0){
-                return -1; // no Uv values in recent samples
-            }
-            return  totalUv/readingCount;
-        } catch (ExecutionException e) {
-            Log.e(TAG, "Error: " + e.getMessage());
-            return -1;
-        }
-     }
+//    private double getAverageUvIndex(String userId) throws ExecutionException, InterruptedException {
+//        //Comment out for now to test
+//        try {
+//            DatabaseReference userReadingsRef = FirebaseDatabase.getInstance()
+//                    .getReference("readings")
+//                    .child(userId)
+//                    .child("samples");
+//            long oneMinuteAgo = System.currentTimeMillis() -TimeUnit.SECONDS.toMillis(60);
+//            DataSnapshot snapshot = Tasks.await(userReadingsRef.orderByChild("ts").startAt(oneMinuteAgo).get());
+//
+//            if(!snapshot.exists()){
+//                return -1; // no recent readings
+//            }
+//
+//            double totalUv =0;
+//            long readingCount = 0;
+//            for (DataSnapshot sample: snapshot.getChildren()){
+//                Double uvValue = sample.child("uv").getValue(Double.class);
+//                Long timestamp = sample.child("ts").getValue(Long.class);
+//
+//                if(uvValue != null && timestamp != null){
+//                    totalUv += uvValue;
+//                    readingCount++;
+//                }
+//                if(sample.child("uv").exists() && sample.child("tp").exists()){
+//                    totalUv += sample.child("uv").getValue(Double.class);
+//                    readingCount ++;
+//                }
+//            }
+//            if (readingCount == 0){
+//                return -1; // no Uv values in recent samples
+//            }
+//            return  totalUv/readingCount;
+//        } catch (ExecutionException e) {
+//            Log.e(TAG, "Error: " + e.getMessage());
+//            return -1;
+//        }
+//     }
 
 }
 
