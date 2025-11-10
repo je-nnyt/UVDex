@@ -139,7 +139,7 @@ public class UvCheckWorker extends Worker {
         }
     }
 
-    private void verifyValiditySendNotifs(DocumentSnapshot alarmDoc, int currentTimeInMinutes, double avgUv) throws ExecutionException, InterruptedException {
+    private void verifyValiditySendNotifs(DocumentSnapshot alarmDoc, int currentTimeInMinutes, double currentUV) throws ExecutionException, InterruptedException {
         //Check specific alarm is enabled
         boolean isEnabled = alarmDoc.contains("enabled") ? alarmDoc.getBoolean("enabled") : true;
         if (!isEnabled) {
@@ -171,7 +171,7 @@ public class UvCheckWorker extends Worker {
         }
 
         //Check if the average UV index is above this alarm's threshold
-        if (avgUv < uvThreshold) {
+        if (currentUV < uvThreshold) {
             return;
         }
 
@@ -179,7 +179,9 @@ public class UvCheckWorker extends Worker {
         long currentTime = System.currentTimeMillis();
 
         //Only check if no notification has been sent before
-        if (shouldBlockDueToFrequency(lastNotificationTimestamp, frequencyHours, currentTime)) return;
+        if (shouldBlockDueToFrequency(lastNotificationTimestamp, frequencyHours, currentTime)) {
+            return;
+        }
 
 
         // If all checks pass, send the notification and update the timestamp
