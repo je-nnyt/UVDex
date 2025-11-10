@@ -131,7 +131,7 @@ public class statisticsFragment extends Fragment {
                 Arrays.fill(uvCounts, 0f);
                 for (int i = 0; i < 7; i++) {
                     String key = weekKeys.get(i);
-                    Double v = snap.child(key).child("maxUv").getValue(Double.class);
+                    Double v = snap.child(key).child("uv_index").getValue(Double.class);
                     uvCounts[i] = (v == null) ? 0f : v.floatValue();
                 }
 
