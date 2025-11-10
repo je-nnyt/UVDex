@@ -10,6 +10,7 @@ import android.widget.*;
 
 import androidx.fragment.app.DialogFragment;
 import androidx.work.ExistingPeriodicWorkPolicy;
+import androidx.work.OneTimeWorkRequest;
 import androidx.work.PeriodicWorkRequest;
 import androidx.work.WorkManager;
 
@@ -117,14 +118,14 @@ public class NotificationsDialog extends DialogFragment {
         if (getContext() == null) {
             return;
         }
-        //frequency dropdown NOTE: Include 0 hour for testing purposes
-        String[] frequencies = {"Every 0 hour", "Every 1 hour", "Every 2 hours", "Every 3 hours", "Every 4 hours"};
+        //frequency dropdown
+        String[] frequencies = {"Every 1 hour", "Every 2 hours", "Every 3 hours", "Every 4 hours"};
         ArrayAdapter<String> frequencyAdapter = new ArrayAdapter<>(getContext(), android.R.layout.simple_spinner_item, frequencies);
         frequencyAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         spinnerFrequency.setAdapter(frequencyAdapter);
 
         //uv threshold dropdown
-        Integer[] uvLevels = {0,3,4,5,6,7,8,9,10,11}; //NOTE: 0 is only added for testing purposes
+        Integer[] uvLevels = {0,3,4,5,6,7,8,9,10,11};
         ArrayAdapter<Integer> uvThresholdAdapter = new ArrayAdapter<>(getContext(), android.R.layout.simple_spinner_item, uvLevels);
         uvThresholdAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         spinnerUvThreshold.setAdapter(uvThresholdAdapter);
@@ -185,23 +186,34 @@ public class NotificationsDialog extends DialogFragment {
         reminderSettings.put("endTimeInMinutes", endTimeInMinutes);
         reminderSettings.put("frequencyHours", frequencyHours);
         reminderSettings.put("customMessage", customMessage);
-        reminderSettings.put("last_notification_timestamp", 0);
+        reminderSettings.put("last_notification_timestamp", 0L);
         reminderSettings.put("enabled", true);
 
         if (alarmIdToEdit != null ){
-            editReminder(userId, reminderSettings, frequencyHours);
+            editReminder(userId, reminderSettings);
         } else {
-            createReminder(userId, reminderSettings, frequencyHours);
+            createReminder(userId, reminderSettings);
         }
     }
 
-    private void createReminder(String userId, Map<String, Object> reminderSettings, int frequencyHours) {
-        db.collection("users").document(userId).collection("settings")
+    private void createReminder(String userId, Map<String, Object> reminderSettings) {
+
+        //DebuG
+        Log.d("FirestoreDebug", "=== Creating New Alarm ===");
+        Log.d("FirestoreDebug", "UV Threshold: " + reminderSettings.get("uvThreshold"));
+        Log.d("FirestoreDebug", "Start Time: " + reminderSettings.get("startTimeInMinutes"));
+        Log.d("FirestoreDebug", "Last Notification Timestamp: " + reminderSettings.get("last_notification_timestamp"));
+        Log.d("FirestoreDebug", "Timestamp Type: " + (reminderSettings.get("last_notification_timestamp") != null ?  reminderSettings.get("last_notification_timestamp").getClass().getSimpleName() : "null"));
+
+                db.collection("users").document(userId).collection("settings")
                 .add(reminderSettings)
                 .addOnSuccessListener(documentReference -> {
                     Log.d("Firestore", "New document saved wit ID: " + documentReference);
                     //Schedule background worker
-                    scheduleWorker(frequencyHours);
+                    scheduleWorker();
+                    scheduleImmediateWorker();
+
+                    triggerImmediateUvCheck();
 
                     //Send a sucessful message
                     if (getContext() != null) {
@@ -221,15 +233,17 @@ public class NotificationsDialog extends DialogFragment {
                     if (getContext() != null)
                         Toast.makeText(getContext(), "Error saving settings", Toast.LENGTH_SHORT).show();
                 });
+
     }
 
-    private void editReminder(String userId, Map<String, Object> reminderSettings, int frequencyHours) {
+    private void editReminder(String userId, Map<String, Object> reminderSettings) {
         db.collection("users").document(userId).collection("settings").document(alarmIdToEdit)
                 .set(reminderSettings)
                 .addOnSuccessListener(documentReference -> {
                     Log.d("Firestore", "Document with ID " + alarmIdToEdit + " successfully updated: ");
                     //Schedule background worker
-                    scheduleWorker(frequencyHours);
+                    scheduleWorker();
+                    scheduleImmediateWorker();
 
                     //Send a successful message
                     if (getContext() != null) {
@@ -265,13 +279,19 @@ public class NotificationsDialog extends DialogFragment {
         return false;
     }
 
-    private void scheduleWorker(int frequencyHours){
+    private void scheduleWorker(){
         if(getContext() == null) return;
-        PeriodicWorkRequest uvCheckWorkRequest = new PeriodicWorkRequest.Builder(UvCheckWorker.class, frequencyHours, TimeUnit.HOURS).build();
+        PeriodicWorkRequest uvCheckWorkRequest = new PeriodicWorkRequest.Builder(UvCheckWorker.class, 15, TimeUnit.MINUTES).build();
         WorkManager.getInstance(requireContext()).enqueueUniquePeriodicWork(
                 "UvCheckWorker",
-                ExistingPeriodicWorkPolicy.REPLACE, uvCheckWorkRequest
+                ExistingPeriodicWorkPolicy.KEEP, uvCheckWorkRequest
         );
+    }
+
+    private void scheduleImmediateWorker() {
+        if (getContext() == null) return;
+        OneTimeWorkRequest oneTimeWorkRequest = new OneTimeWorkRequest.Builder(UvCheckWorker.class).build();
+        WorkManager.getInstance(requireContext()).enqueue(oneTimeWorkRequest);
     }
 
     //To test what happens if you enable after disable
@@ -372,4 +392,18 @@ public class NotificationsDialog extends DialogFragment {
         spinnerFrequency.setSelection(0);
         spinnerUvThreshold.setSelection(0);
     }
+
+    //For testing
+    private void triggerImmediateUvCheck() {
+        if (getContext() == null) return;
+
+        // Schedule an immediate worker to check conditions right after saving
+        OneTimeWorkRequest immediateCheckRequest = new OneTimeWorkRequest.Builder(UvCheckWorker.class)
+                .setInitialDelay(2, TimeUnit.SECONDS) // Small delay to ensure data is saved
+                .build();
+        WorkManager.getInstance(requireContext()).enqueue(immediateCheckRequest);
+
+        Log.d("NotificationsDialog", "Scheduled immediate UV condition check");
+    }
+
 }

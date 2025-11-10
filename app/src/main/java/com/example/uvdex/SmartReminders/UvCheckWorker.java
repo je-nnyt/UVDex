@@ -5,6 +5,7 @@ import static android.content.ContentValues.TAG;
 
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
@@ -28,30 +29,92 @@ import java.util.concurrent.TimeUnit;
 
 // This calls checks the UV index and time to determine whether a notification should be sent
 public class UvCheckWorker extends Worker {
+    private static final String UV_SHARED_PREFS = "UVData";
+    private static final String LATEST_UV_KEY = "latestUV";
     public UvCheckWorker (@NonNull Context context, @NonNull WorkerParameters params){
         super(context, params);
     }
 
+   // @NonNull
+   // @Override
+//    public Result doWork(){
+//        // Obtain currently logged-in user
+//        FirebaseUser currentUser = FirebaseAuth.getInstance().getCurrentUser();
+//        if(currentUser == null){
+//            return Result.success();
+//        }
+//        String userId = currentUser.getUid();
+//
+//        try {
+//            FirebaseFirestore db = FirebaseFirestore.getInstance();
+//            QuerySnapshot settingsQuery = Tasks.await(
+//                    db.collection("users").document(userId).collection("settings").get()
+//            );
+//
+//            if (settingsQuery.isEmpty()){
+//                //No settings saved
+//                Log.d(TAG,"No alarm settings found for user.");
+//                return  Result.success();
+//            }
+//
+//            Calendar cal = Calendar.getInstance();
+//            int currentHour = cal.get(Calendar.HOUR_OF_DAY);
+//            int currentMinute = cal.get(Calendar.MINUTE);
+//            int currentTimeInMinutes = currentHour * 60 + currentMinute;
+//
+//            Double latestUv = getLatestUvFromStorage();
+//            if (latestUv == null){
+//                Log.d(TAG, "No recent readings found from storage.");
+//                return Result.success();
+//            }
+//            Log.d(TAG, "Latest uv reading from uv rep" + latestUv);
+//
+//            //Loop through each alarm
+//            for (DocumentSnapshot alarmDoc : settingsQuery.getDocuments())
+//                verifyValiditySendNotifs(alarmDoc, currentTimeInMinutes, latestUv);
+//            return Result.success();
+//
+//        } catch (ExecutionException | InterruptedException e){
+//            return  Result.failure();
+//        }
+//    }
+
+
+    //TEST FIX NOTIF
     @NonNull
     @Override
     public Result doWork(){
+        Log.d(TAG, "UvCheckWorker started");
+
         // Obtain currently logged-in user
         FirebaseUser currentUser = FirebaseAuth.getInstance().getCurrentUser();
         if(currentUser == null){
+            Log.d(TAG, "No user logged in - skipping");
             return Result.success();
         }
         String userId = currentUser.getUid();
+        Log.d(TAG, "User ID: " + userId);
 
         try {
+            // First, check what UV value we have
+            Double latestUv = getLatestUvFromStorage();
+            Log.d(TAG, "Retrieved UV from storage: " + latestUv);
+
+            if (latestUv == null){
+                Log.d(TAG, "No UV data available");
+                return Result.success();
+            }
+
             FirebaseFirestore db = FirebaseFirestore.getInstance();
             QuerySnapshot settingsQuery = Tasks.await(
                     db.collection("users").document(userId).collection("settings").get()
             );
 
+            Log.d(TAG, "Found " + settingsQuery.size() + " alarm settings");
+
             if (settingsQuery.isEmpty()){
-                //No settings saved
                 Log.d(TAG,"No alarm settings found for user.");
-                return  Result.success();
+                return Result.success();
             }
 
             Calendar cal = Calendar.getInstance();
@@ -59,20 +122,20 @@ public class UvCheckWorker extends Worker {
             int currentMinute = cal.get(Calendar.MINUTE);
             int currentTimeInMinutes = currentHour * 60 + currentMinute;
 
-            Double latestUv = getLatestUvFromRepository();
-            if (latestUv == null){
-                Log.d(TAG, "No recent readings found from repository.");
-                return Result.success();
-            }
-            Log.d(TAG, "Latest uv reading from uv rep" + latestUv);
+            Log.d(TAG, "Current time: " + currentHour + ":" + currentMinute + " (" + currentTimeInMinutes + " minutes)");
 
             //Loop through each alarm
-            for (DocumentSnapshot alarmDoc : settingsQuery.getDocuments())
+            for (DocumentSnapshot alarmDoc : settingsQuery.getDocuments()) {
+                Log.d(TAG, "Checking alarm: " + alarmDoc.getId());
                 verifyValiditySendNotifs(alarmDoc, currentTimeInMinutes, latestUv);
+            }
+
+            Log.d(TAG, "UvCheckWorker completed successfully");
             return Result.success();
 
         } catch (ExecutionException | InterruptedException e){
-            return  Result.failure();
+            Log.e(TAG, "Error in UV check worker: " + e.getMessage());
+            return Result.retry();
         }
     }
 
@@ -108,7 +171,7 @@ public class UvCheckWorker extends Worker {
         }
 
         //Check if the average UV index is above this alarm's threshold
-        if (getLatestUvFromRepository() < uvThreshold) {
+        if (avgUv < uvThreshold) {
             return;
         }
 
@@ -117,6 +180,7 @@ public class UvCheckWorker extends Worker {
 
         //Only check if no notification has been sent before
         if (shouldBlockDueToFrequency(lastNotificationTimestamp, frequencyHours, currentTime)) return;
+
 
         // If all checks pass, send the notification and update the timestamp
         Log.d(TAG, "All conditions met for alarm: " + alarmDoc.getId() + ". Sending notification.");
@@ -127,19 +191,28 @@ public class UvCheckWorker extends Worker {
     }
 
     private static boolean shouldBlockDueToFrequency(long lastNotificationTimestamp, long frequencyHours, long currentTime) {
+        Log.d(TAG, "Frequency Check Debug:");
+        Log.d(TAG, " - Last notification: " + lastNotificationTimestamp);
+        Log.d(TAG, " - Frequency hours: " + frequencyHours);
+        Log.d(TAG, " - Current time: " + System.currentTimeMillis());
         // notifications was never sent before
         if (lastNotificationTimestamp == 0){
+            Log.d(TAG, " - Never sent before - ALLOWING notification");
             return false;
         }
         //notifications was sent before
-            long requiredIntervalMillis = TimeUnit.HOURS.toMillis(frequencyHours);
+        long requiredIntervalMillis = TimeUnit.HOURS.toMillis(frequencyHours);
+        long timeSinceLastNotif = currentTime - lastNotificationTimestamp;
+        Log.d(TAG, " - Time since last notification: " + timeSinceLastNotif + "ms");
+        Log.d(TAG, " - Required interval: " + requiredIntervalMillis + "ms");
+        Log.d(TAG, " - Should block: " + (timeSinceLastNotif < requiredIntervalMillis));
 
             //check if enough time has passed
             if (currentTime - lastNotificationTimestamp < requiredIntervalMillis) {
                 Log.d(TAG, "Frequency check failed - too soon since last notification");
                 return true; // too soon to send notifs
             }
-
+        Log.d(TAG, "Frequency check passed - enough time has elapsed");
         return false; //enough time has passed
     }
 
@@ -166,29 +239,41 @@ public class UvCheckWorker extends Worker {
     }
 
     //Fetch latest uv from UvRepository
-    private Double getLatestUvFromRepository() throws ExecutionException, InterruptedException {
-        CompletableFuture<Double> future = new CompletableFuture<>();
-        UvRepository repository = new UvRepository();
+//    private Double getLatestUvFromRepository() throws ExecutionException, InterruptedException {
+//        CompletableFuture<Double> future = new CompletableFuture<>();
+//        UvRepository repository = new UvRepository();
+//
+//        //Start the repository and provide a one-time callback
+//        repository.start(new UvRepository.UvCallback() {
+//            @Override
+//            public void onValue(Double uvi) {
+//                repository.stop(); // Stop listening
+//                future.complete(uvi); // Complete with the result
+//            }
+//            @Override
+//            public void onError(@NonNull DatabaseError e) {
+//                repository.stop(); //Stop listening
+//                Log.e(TAG, "UvRepository failed inside UvCheckWorker: " + e.getMessage());
+//                future.completeExceptionally(e.toException()); //Failed, complete with an error
+//            }
+//        });
+//        //Blocks the thread and waits for future.complete() to be called
+//        return future.get();
+//    }
 
-        //Start the repository and provide a one-time callback
-        repository.start(new UvRepository.UvCallback() {
-            @Override
-            public void onValue(Double uvi) {
-                repository.stop(); // Stop listening
-                future.complete(uvi); // Complete with the result
+    private Double getLatestUvFromStorage() {
+        try {
+            SharedPreferences prefs = getApplicationContext().getSharedPreferences(UV_SHARED_PREFS, Context.MODE_PRIVATE);
+            float latestUv = prefs.getFloat(LATEST_UV_KEY, -1.0f);
+            if (latestUv < 0) {
+                return null; // No UV data available
             }
-            @Override
-            public void onError(@NonNull DatabaseError e) {
-                repository.stop(); //Stop listening
-                Log.e(TAG, "UvRepository failed inside UvCheckWorker: " + e.getMessage());
-                future.completeExceptionally(e.toException()); //Failed, complete with an error
-            }
-        });
-        //Blocks the thread and waits for future.complete() to be called
-        return future.get();
+            return (double) latestUv;
+        } catch (Exception e) {
+            Log.e(TAG, "Error accessing UV storage: " + e.getMessage());
+            return null;
+        }
     }
-
-
 //    private double getAverageUvIndex(String userId) throws ExecutionException, InterruptedException {
 //        //Comment out for now to test
 //        try {
@@ -229,4 +314,3 @@ public class UvCheckWorker extends Worker {
 //     }
 
 }
-

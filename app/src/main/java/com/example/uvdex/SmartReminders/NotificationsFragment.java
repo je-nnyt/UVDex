@@ -134,7 +134,6 @@ public class NotificationsFragment extends Fragment {
                                 TextView repeatView = alertCard.findViewById(R.id.repeatText);
                                 Switch alarmSwitch = alertCard.findViewById(R.id.alarmSwitch);
 
-
                                 //Add a listener of the entire card for modification of settings
                                 alertCard.setOnClickListener(v ->{
                                     NotificationsDialog dialog = NotificationsDialog.newInstance(alarmId);
@@ -175,6 +174,7 @@ public class NotificationsFragment extends Fragment {
                                 long startMinute = startTimeInMinutes % 60;
                                 long endHour = endTimeInMinutes / 60;
                                 long endMinute = endTimeInMinutes % 60;
+
                                 //Display views
                                 timeView.setText(String.format(Locale.getDefault(), "%02d:%02d - %02d:%02d", startHour, startMinute, endHour, endMinute));
                                 repeatView.setText(String.format("On when UV Index: %d", uvThreshold));

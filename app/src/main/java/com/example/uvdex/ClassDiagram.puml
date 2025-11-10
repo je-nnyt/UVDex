@@ -1,0 +1,39 @@
+plantuml
+@startuml
+' Use case: User displays statistics
+
+title User Displays Statistics Sequence Diagram
+
+' Define Participants
+actor User
+participant "MainActivity" as Main
+participant "StatisticsFragment" as Frag
+participant "FirebaseFirestore" as DB
+participant "MPAndroidChart" as Chart
+
+' Start the sequence
+User -> Main: Taps on the 'Statistics' tab in the bottom navigation bar
+activate Main
+
+Main -> Frag: Creates and displays StatisticsFragment
+activate Frag
+
+Frag -> DB: Fetches historical UV readings
+activate DB
+
+DB --> Frag: Returns a collection of UV data points
+deactivate DB
+
+Frag -> Frag: Processes the returned data points
+
+Frag -> Chart: Passes the processed data to the chart library
+activate Chart
+
+Chart -> Frag: Renders the graph on the fragment's view
+deactivate Chart
+
+Frag -> User: Displays the fully rendered graph
+deactivate Frag
+deactivate Main
+
+@enduml

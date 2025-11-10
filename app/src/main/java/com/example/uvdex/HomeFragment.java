@@ -1,6 +1,8 @@
 package com.example.uvdex;
 
+import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.os.Bundle;
 import androidx.core.content.ContextCompat;
 
@@ -17,8 +19,11 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
+import androidx.work.OneTimeWorkRequest;
+import androidx.work.WorkManager;
 
 import com.example.uvdex.Authentication.LogInActivity;
+import com.example.uvdex.SmartReminders.UvCheckWorker;
 import com.google.android.material.button.MaterialButton;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
@@ -61,6 +66,7 @@ public class HomeFragment extends Fragment {
         // Required empty public constructor
     }
 
+
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container,
                              Bundle savedInstanceState) {
@@ -84,6 +90,9 @@ public class HomeFragment extends Fragment {
                 }
                 uvIndexValue.setText(String.format(java.util.Locale.US, "%.1f", uvi));
                 updateRiskLevel(uvi);
+
+                //test fix notif
+                triggerNotificationCheck(uvi);
             }
             @Override
             public void onError(@NonNull DatabaseError e) {
@@ -587,6 +596,21 @@ public class HomeFragment extends Fragment {
     private String formatTimestampToTime(long timestamp) {
         SimpleDateFormat sdf = new SimpleDateFormat("hh:mm a", Locale.getDefault());
         return sdf.format(new Date(timestamp));
+    }
+
+    //For notifs
+    private void triggerNotificationCheck(double uvValue) {
+        Log.d("HomeFragment", "UV received: " + uvValue + " - Storing for notifications");
+
+        // Store in SharedPreferences for workers
+        SharedPreferences prefs = requireContext().getSharedPreferences("UVData", Context.MODE_PRIVATE);
+        prefs.edit().putFloat("latestUV", (float) uvValue).apply();
+
+        // Trigger immediate notification check
+        OneTimeWorkRequest workRequest = new OneTimeWorkRequest.Builder(UvCheckWorker.class).build();
+        WorkManager.getInstance(requireContext()).enqueue(workRequest);
+
+        Log.d("HomeFragment", "Notification check triggered with UV: " + uvValue);
     }
 
 

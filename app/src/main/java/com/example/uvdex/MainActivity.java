@@ -1,11 +1,13 @@
 package com.example.uvdex;
 
 import android.content.Context;
+import android.content.Intent;
 import android.os.Bundle;
 import android.util.Log;
 
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -18,6 +20,7 @@ import androidx.work.PeriodicWorkRequest;
 import androidx.work.WorkManager;
 
 import com.example.uvdex.SmartReminders.NotificationsFragment;
+import com.example.uvdex.SmartReminders.UVMonitoringService;
 import com.example.uvdex.SmartReminders.UvCheckWorker;
 import com.example.uvdex.databinding.ActivityMainBinding;
 
@@ -37,11 +40,13 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
             return insets;
         });
+        startUvMonitoringService();
 
         FirebaseApp.initializeApp(this);
        // scheduleUvCheckWorker();
@@ -73,6 +78,13 @@ public class MainActivity extends AppCompatActivity {
         FragmentTransaction fragmentTransaction = fragmentManager.beginTransaction();
         fragmentTransaction.replace(R.id.frame_layout, fragment);
         fragmentTransaction.commit();
+    }
+
+    //TEMP FIX
+    // Start the monitoring service when app starts
+    private void startUvMonitoringService() {
+        Intent serviceIntent = new Intent(this, UVMonitoringService.class);
+        ContextCompat.startForegroundService(this, serviceIntent);
     }
 //    private void scheduleUvCheckWorker() {
 //        final String WORK_TAG = "UvCheckWorkerPeriodic";
