@@ -2,6 +2,7 @@ package com.example.uvdex;
 
 import android.graphics.Color;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -118,51 +119,51 @@ public class statisticsFragment extends Fragment {
 
         // UV chart
         FirebaseUser uvuser = FirebaseAuth.getInstance().getCurrentUser();
-        if (uvuser != null) {
-            DatabaseReference uvRef = FirebaseDatabase.getInstance()
-                    .getReference("uv_stats").child(uvuser.getUid());
+        String uv_id = user.getUid();
 
-            ArrayList<String> weekKeys = new ArrayList<>(7);
-            for (int i = 0; i < 7; i++) {
-                weekKeys.add(weekStart.plusDays(i).toLocalDate().toString()); // yyyy-MM-dd
-            }
+        DatabaseReference uvRef = FirebaseDatabase.getInstance()
+                .getReference("readings")
+                .child(uid)      // 🔹 dynamic user id
+                .child("samples");
 
-            uvRef.get().addOnSuccessListener(snap -> {
-                Arrays.fill(uvCounts, 0f);
-                for (int i = 0; i < 7; i++) {
-                    String key = weekKeys.get(i);
-                    Double v = snap.child(key).child("uv_index").getValue(Double.class);
-                    uvCounts[i] = (v == null) ? 0f : v.floatValue();
-                }
-
-                ArrayList<BarEntry> uvEntries = new ArrayList<>();
-                for (int i = 0; i < 7; i++) uvEntries.add(new BarEntry(i, uvCounts[i]));
-
-                BarDataSet uvSet = new BarDataSet(uvEntries, "UV Index");
-                uvSet.setColors(ColorTemplate.COLORFUL_COLORS);
-                uvSet.setValueTextSize(12f);
-                BarData uvData = new BarData(uvSet);
-                uvData.setBarWidth(0.7f);
-                uvChart.setData(uvData);
-                styleAxis(uvChart, days);
-                uvChart.invalidate();
-            }).addOnFailureListener(e -> {
-                ArrayList<BarEntry> uvEntries = new ArrayList<>();
-                for (int i = 0; i < 7; i++) uvEntries.add(new BarEntry(i, 0f));
-                BarDataSet uvSet = new BarDataSet(uvEntries, "UV indices");
-                BarData uvData = new BarData(uvSet);
-                uvData.setBarWidth(0.7f);
-
-                uvChart.setData(uvData);
-                styleAxis(uvChart, days);
-                uvChart.setFitBars(true);
-                uvChart.invalidate();
-            });
+        ArrayList<String> weekKeys = new ArrayList<>(7);
+        for (int i = 0; i < 7; i++) {
+            weekKeys.add(weekStart.plusDays(i).toLocalDate().toString()); // yyyy-MM-dd
         }
 
+        uvRef.get().addOnSuccessListener(snap -> {
+            Arrays.fill(uvCounts, 0f);
+            for (int i = 0; i < 7; i++) {
+                String key = weekKeys.get(i);
+                Double v = snap.child(key).child("uv_index").getValue(Double.class);
+                uvCounts[i] = (v == null) ? 0f : v.floatValue();
+            }
+
+            ArrayList<BarEntry> uvEntries = new ArrayList<>();
+            for (int i = 0; i < 7; i++) uvEntries.add(new BarEntry(i, uvCounts[i]));
+
+            BarDataSet uvSet = new BarDataSet(uvEntries, "UV Index");
+            uvSet.setColors(ColorTemplate.COLORFUL_COLORS);
+            uvSet.setValueTextSize(12f);
+            BarData uvData = new BarData(uvSet);
+            uvData.setBarWidth(0.7f);
+            uvChart.setData(uvData);
+            styleAxis(uvChart, days);
+            uvChart.invalidate();
+        }).addOnFailureListener(e -> {
+            ArrayList<BarEntry> uvEntries = new ArrayList<>();
+            for (int i = 0; i < 7; i++) uvEntries.add(new BarEntry(i, 0f));
+            BarDataSet uvSet = new BarDataSet(uvEntries, "UV indices");
+            BarData uvData = new BarData(uvSet);
+            uvData.setBarWidth(0.7f);
+
+            uvChart.setData(uvData);
+            styleAxis(uvChart, days);
+            uvChart.setFitBars(true);
+            uvChart.invalidate();
+        });
         return view;
     }
-
     private void styleAxis(BarChart chart, String[] days) {
         XAxis x = chart.getXAxis();
         x.setValueFormatter(new IndexAxisValueFormatter(days));
@@ -191,4 +192,5 @@ public class statisticsFragment extends Fragment {
             return null;
         }
     }
+
 }
