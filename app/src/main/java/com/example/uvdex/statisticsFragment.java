@@ -2,7 +2,6 @@ package com.example.uvdex;
 
 import android.graphics.Color;
 import android.os.Bundle;
-import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -57,7 +56,7 @@ public class statisticsFragment extends Fragment {
         int[] counts = new int[7];
         float[] uvCounts = new float[7];
 
-        // ---- Sunscreen Application Tracker ----
+        // ---- Sunscreen Application Tracker (unchanged) ----
         String uid = user.getUid();
         DatabaseReference ref = FirebaseDatabase.getInstance()
                 .getReference("sunscreen_stats")
@@ -68,6 +67,7 @@ public class statisticsFragment extends Fragment {
                 .toLocalDate().atStartOfDay(ZoneId.systemDefault());
         ZonedDateTime weekEnd = weekStart.plusDays(7);
 
+        // Sunscreen chart: same as before
         ref.get().addOnSuccessListener(snapshot -> {
             Arrays.fill(counts, 0);
 
@@ -112,58 +112,94 @@ public class statisticsFragment extends Fragment {
             for (int i = 0; i < 7; i++) entries.add(new BarEntry(i, 0));
             BarDataSet dataSet = new BarDataSet(entries, "Sunscreen Application Tracker");
             BarData barData = new BarData(dataSet);
-            barChart.setData(barData);
             styleAxis(barChart, days);
+            barChart.setData(barData);
             barChart.invalidate();
         });
 
-        // UV chart
-        FirebaseUser uvuser = FirebaseAuth.getInstance().getCurrentUser();
-        String uv_id = user.getUid();
+        // -------------------------
+        // UV chart: client-side aggregation from /readings/<uid>/samples
+        // -------------------------
+        DatabaseReference samplesRef = FirebaseDatabase.getInstance()
+                .getReference("readings").child(uid).child("samples");
 
-        DatabaseReference uvRef = FirebaseDatabase.getInstance()
-                .getReference("readings")
-                .child(uid)      // 🔹 dynamic user id
-                .child("samples");
+        long weekStartMs = weekStart.toInstant().toEpochMilli();
+        long weekEndMs = weekEnd.toInstant().toEpochMilli() - 1; // inclusive end
 
-        ArrayList<String> weekKeys = new ArrayList<>(7);
-        for (int i = 0; i < 7; i++) {
-            weekKeys.add(weekStart.plusDays(i).toLocalDate().toString()); // yyyy-MM-dd
-        }
+        Query q = samplesRef.orderByChild("ts").startAt(weekStartMs).endAt(weekEndMs);
 
-        uvRef.get().addOnSuccessListener(snap -> {
-            Arrays.fill(uvCounts, 0f);
-            for (int i = 0; i < 7; i++) {
-                String key = weekKeys.get(i);
-                Double v = snap.child(key).child("uv_index").getValue(Double.class);
-                uvCounts[i] = (v == null) ? 0f : v.floatValue();
+        // initialize with zeros
+        Arrays.fill(uvCounts, 0f);
+
+        // Use addListenerForSingleValueEvent to fetch once for the chart
+        q.addListenerForSingleValueEvent(new ValueEventListener() {
+            @Override
+            public void onDataChange(DataSnapshot snapshot) {
+                // reset
+                Arrays.fill(uvCounts, 0f);
+
+                for (DataSnapshot sampleNode : snapshot.getChildren()) {
+                    // Null-safe retrieval
+                    Double uviD = sampleNode.child("uvi").getValue(Double.class);
+                    Long tsL = sampleNode.child("ts").getValue(Long.class);
+
+                    if (uviD == null || tsL == null) {
+                        // try alternate keys (some code wrote "uvi" as Float or Number)
+                        Object uviObj = sampleNode.child("uvi").getValue();
+                        if (uviObj instanceof Number) {
+                            uviD = ((Number) uviObj).doubleValue();
+                        } else {
+                            continue; // skip if no uvi
+                        }
+                        Object tsObj = sampleNode.child("ts").getValue();
+                        if (tsObj instanceof Number) {
+                            tsL = ((Number) tsObj).longValue();
+                        } else {
+                            continue; // skip if no ts
+                        }
+                    }
+
+                    // convert timestamp -> local date -> day index
+                    ZonedDateTime when = Instant.ofEpochMilli(tsL).atZone(ZoneId.systemDefault());
+                    if (!when.isBefore(weekStart) && when.isBefore(weekEnd)) {
+                        int idx = dayIndexMon0(when.getDayOfWeek());
+                        float uvi = uviD.floatValue();
+                        // compute daily MAX (change here to compute average if you want)
+                        if (uvi > uvCounts[idx]) uvCounts[idx] = uvi;
+                    }
+                }
+
+                ArrayList<BarEntry> uvEntries = new ArrayList<>();
+                for (int i = 0; i < 7; i++) uvEntries.add(new BarEntry(i, uvCounts[i]));
+
+                BarDataSet uvSet = new BarDataSet(uvEntries, "UV Index (daily max)");
+                uvSet.setColors(ColorTemplate.COLORFUL_COLORS);
+                uvSet.setValueTextSize(12f);
+                BarData uvData = new BarData(uvSet);
+                uvData.setBarWidth(0.7f);
+                uvChart.setData(uvData);
+                styleAxis(uvChart, days);
+                uvChart.invalidate();
             }
 
-            ArrayList<BarEntry> uvEntries = new ArrayList<>();
-            for (int i = 0; i < 7; i++) uvEntries.add(new BarEntry(i, uvCounts[i]));
+            @Override
+            public void onCancelled(DatabaseError error) {
+                // on failure, show zeros
+                ArrayList<BarEntry> uvEntries = new ArrayList<>();
+                for (int i = 0; i < 7; i++) uvEntries.add(new BarEntry(i, 0f));
+                BarDataSet uvSet = new BarDataSet(uvEntries, "UV indices");
+                BarData uvData = new BarData(uvSet);
+                uvData.setBarWidth(0.7f);
 
-            BarDataSet uvSet = new BarDataSet(uvEntries, "UV Index");
-            uvSet.setColors(ColorTemplate.COLORFUL_COLORS);
-            uvSet.setValueTextSize(12f);
-            BarData uvData = new BarData(uvSet);
-            uvData.setBarWidth(0.7f);
-            uvChart.setData(uvData);
-            styleAxis(uvChart, days);
-            uvChart.invalidate();
-        }).addOnFailureListener(e -> {
-            ArrayList<BarEntry> uvEntries = new ArrayList<>();
-            for (int i = 0; i < 7; i++) uvEntries.add(new BarEntry(i, 0f));
-            BarDataSet uvSet = new BarDataSet(uvEntries, "UV indices");
-            BarData uvData = new BarData(uvSet);
-            uvData.setBarWidth(0.7f);
-
-            uvChart.setData(uvData);
-            styleAxis(uvChart, days);
-            uvChart.setFitBars(true);
-            uvChart.invalidate();
+                uvChart.setData(uvData);
+                styleAxis(uvChart, days);
+                uvChart.invalidate();
+            }
         });
+
         return view;
     }
+
     private void styleAxis(BarChart chart, String[] days) {
         XAxis x = chart.getXAxis();
         x.setValueFormatter(new IndexAxisValueFormatter(days));
@@ -192,5 +228,4 @@ public class statisticsFragment extends Fragment {
             return null;
         }
     }
-
 }
