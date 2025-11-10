@@ -2,6 +2,7 @@ package com.example.uvdex;
 
 import android.content.Intent;
 import android.os.Bundle;
+import androidx.core.content.ContextCompat;
 
 
 import androidx.fragment.app.Fragment;
@@ -54,6 +55,8 @@ public class HomeFragment extends Fragment {
     private long timeRemaining = 0;
     private boolean isTimerRunning = false;
 
+    private TextView lastAppliedText;
+
     public HomeFragment() {
         // Required empty public constructor
     }
@@ -64,11 +67,11 @@ public class HomeFragment extends Fragment {
         // Inflate the layout for this fragment
         View view = inflater.inflate(R.layout.fragment_home, container, false);
 
-
         initializeViews(view);
         setupFirebase();
         loadUserData();
         setupSunscreenButton();
+        loadLastApplicationTime();
         uvRepo = new UvRepository();
         uvRepo.start(new UvRepository.UvCallback() {
             @Override
@@ -113,6 +116,7 @@ public class HomeFragment extends Fragment {
         super.onResume();
         // Check for active countdown when fragment becomes visible
         checkForActiveCountdown();
+        loadLastApplicationTime();
     }
 
     @Override
@@ -139,6 +143,7 @@ public class HomeFragment extends Fragment {
         sunscreenButton = view.findViewById(R.id.SunscreenButton);
         countdownTimer = view.findViewById(R.id.countdownTimer);
         recommendationsText = view.findViewById(R.id.recommendationsText);
+        lastAppliedText = view.findViewById(R.id.lastAppliedText);
 
     }
 
@@ -195,13 +200,13 @@ public class HomeFragment extends Fragment {
                     if (lastApplicationTime != null) {
                         long currentTime = System.currentTimeMillis();
                         long timeDiff = currentTime - lastApplicationTime;
-                        long threeHoursInMillis = 3 * 60 * 60 * 1000;
+                        long twoHoursInMillis = 2 * 60 * 60 * 1000;
 
                         Log.d("SunscreenDebug", "Time difference: " + timeDiff + " ms");
-                        Log.d("SunscreenDebug", "3 hours in ms: " + threeHoursInMillis + " ms");
+                        Log.d("SunscreenDebug", "2 hours in ms: " + twoHoursInMillis + " ms");
 
-                        if (timeDiff < threeHoursInMillis) {
-                            long remainingTime = threeHoursInMillis - timeDiff;
+                        if (timeDiff < twoHoursInMillis) {
+                            long remainingTime = twoHoursInMillis - timeDiff;
                             startCountdownTimer(remainingTime);
                             Toast.makeText(getContext(),
                                     "Please wait until the timer expires to apply again",
@@ -278,7 +283,7 @@ public class HomeFragment extends Fragment {
                 .addOnSuccessListener(aVoid -> {
                     Toast.makeText(getContext(), "Sunscreen application recorded! (Total today: " + newCount + ")", Toast.LENGTH_SHORT).show();
                     // Start the 3-hour countdown
-                    startCountdownTimer(3 * 60 * 60 * 1000);
+                    startCountdownTimer(2 * 60 * 60 * 1000);
                 })
                 .addOnFailureListener(e -> {
                     Toast.makeText(getContext(), "Failed to record application", Toast.LENGTH_SHORT).show();
@@ -295,7 +300,9 @@ public class HomeFragment extends Fragment {
                 .addOnSuccessListener(aVoid -> {
                     Toast.makeText(getContext(), "Sunscreen application recorded!", Toast.LENGTH_SHORT).show();
                     // Start the 3-hour countdown
-                    startCountdownTimer(3 * 60 * 60 * 1000);
+                    startCountdownTimer(2 * 60 * 60 * 1000);
+                    loadLastApplicationTime();
+
                 })
                 .addOnFailureListener(e -> {
                     Toast.makeText(getContext(), "Failed to record application", Toast.LENGTH_SHORT).show();
@@ -331,7 +338,7 @@ public class HomeFragment extends Fragment {
                 sunscreenButton.setText("I applied sunscreen");
                 isTimerRunning = false;
                 timeRemaining = 0;
-
+                clearCountdownState();
             }
         }.start();
     }
@@ -408,11 +415,11 @@ public class HomeFragment extends Fragment {
                     if (lastApplicationTime != null) {
                         long currentTime = System.currentTimeMillis();
                         long timeDiff = currentTime - lastApplicationTime;
-                        long threeHoursInMillis = 3 * 60 * 60 * 1000;
+                        long twoHoursInMillis = 2 * 60 * 60 * 1000;
 
-                        if (timeDiff < threeHoursInMillis) {
+                        if (timeDiff < twoHoursInMillis) {
                             // Start countdown with remaining time
-                            long remainingTime = threeHoursInMillis - timeDiff;
+                            long remainingTime = twoHoursInMillis - timeDiff;
                             startCountdownTimer(remainingTime);
                         } else {
                             // Timer expired, enable button
@@ -548,4 +555,40 @@ public class HomeFragment extends Fragment {
                             });
                         }
             }
+
+    private void loadLastApplicationTime() {
+        String currentUserId = mAuth.getCurrentUser().getUid();
+        String todayDate = getCurrentDate();
+
+        statsRef.child(todayDate).addListenerForSingleValueEvent(new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+                if (snapshot.exists() && snapshot.hasChild("lastApplicationTime")) {
+                    Long lastTime = snapshot.child("lastApplicationTime").getValue(Long.class);
+                    if (lastTime != null) {
+                        String formattedTime = formatTimestampToTime(lastTime);
+                        lastAppliedText.setText("Last applied at: " + formattedTime);
+                    } else {
+                        lastAppliedText.setText("Last applied: Not yet");
+                    }
+                } else {
+                    lastAppliedText.setText("Last applied: Not yet");
+                }
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {
+                lastAppliedText.setText("Error loading last application");
+            }
+        });
     }
+
+
+    private String formatTimestampToTime(long timestamp) {
+        SimpleDateFormat sdf = new SimpleDateFormat("hh:mm a", Locale.getDefault());
+        return sdf.format(new Date(timestamp));
+    }
+
+
+    }
+

@@ -57,7 +57,7 @@ public class MainActivity extends AppCompatActivity {
             } else if (itemId == R.id.notification) {
                 replaceFragment(new NotificationsFragment());
             } else if (itemId == R.id.statistics) {
-                replaceFragment(new StatisticsFragment());
+                replaceFragment(new statisticsFragment());
             }
             return true;
         });
