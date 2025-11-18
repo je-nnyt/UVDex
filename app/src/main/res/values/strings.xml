@@ -5,4 +5,16 @@
     <string name="sunscreen">Sunscreen</string>
     <string name="time_period_appl">This Week</string>
     <string name="daily_application">Daily Application</string>
+    <string name="app_usage_instructions">
+    • The UV Index shows current ultraviolet radiation levels in your area\n\n
+    • Risk Levels:\n
+      - MINIMAL (0-2): No protection needed\n
+      - LOW (3-5): Protection recommended\n
+      - MODERATE (6-7): Protection essential\n
+      - HIGH (8+): Extra protection needed\n\n
+    • Click \"I applied sunscreen\" to track your sunscreen applications\n\n
+    • Reapply sunscreen every 2 hours for optimal protection\n\n
+    • The countdown timer helps you remember when to reapply\n\n
+    • Check your sunscreen stats in the Statistics section
+</string>
 </resources>

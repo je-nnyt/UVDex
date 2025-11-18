@@ -2,6 +2,8 @@ package com.example.uvdex;
 
 import android.content.Intent;
 import android.os.Bundle;
+
+import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
 
 
@@ -41,6 +43,7 @@ public class HomeFragment extends Fragment {
     private TextView welcomeText, nameText, uvIndexValue, riskLevel, sunscreenReminder, countdownTimer;
     private MaterialButton sunscreenButton;
     private Button logoutBtn;
+    private Button infoBtn;
     private FirebaseAuth mAuth;
 
     private FirebaseFirestore db;
@@ -71,6 +74,7 @@ public class HomeFragment extends Fragment {
         loadUserData();
         setupSunscreenButton();
         loadLastApplicationTime();
+        setupInfoButton();
         uvRepo = new UvRepository();
         uvRepo.start(new UvRepository.UvCallback() {
             @Override
@@ -143,9 +147,37 @@ public class HomeFragment extends Fragment {
         sunscreenButton = view.findViewById(R.id.SunscreenButton);
         countdownTimer = view.findViewById(R.id.countdownTimer);
         lastAppliedText = view.findViewById(R.id.lastAppliedText);
-
+        infoBtn = view.findViewById(R.id.infopage);
     }
+    private void setupInfoButton() {
+        infoBtn.setOnClickListener(v -> {
+            showInfoDialog();
+        });
+    }
+    private void showInfoDialog() {
+        AlertDialog.Builder builder = new AlertDialog.Builder(getContext());
 
+        // Inflate the custom layout
+        View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.dialog_info, null);
+        builder.setView(dialogView);
+
+        // Create the dialog
+        AlertDialog dialog = builder.create();
+
+        // Set OK button behavior
+        MaterialButton okButton = dialogView.findViewById(R.id.ok_button);
+
+        okButton.setOnClickListener(v -> {
+            dialog.dismiss();
+        });
+
+        // Show the dialog
+        dialog.show();
+
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        }
+    }
     private void setupFirebase() {
         try {
             db = FirebaseFirestore.getInstance();
