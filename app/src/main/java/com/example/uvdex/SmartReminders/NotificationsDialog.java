@@ -188,14 +188,32 @@ public class NotificationsDialog extends DialogFragment {
         reminderSettings.put("customMessage", customMessage);
         reminderSettings.put("last_notification_timestamp", 0L);
         reminderSettings.put("enabled", true);
-
+        storeFrequencyForCountdown(userId, frequencyHours);
         if (alarmIdToEdit != null ){
             editReminder(userId, reminderSettings);
         } else {
             createReminder(userId, reminderSettings);
         }
     }
+    private void storeFrequencyForCountdown(String userId, int frequencyHours) {
+        Map<String, Object> frequencyData = new HashMap<>();
+        frequencyData.put("sunscreenFrequencyHours", frequencyHours);
+        frequencyData.put("lastUpdated", System.currentTimeMillis());
 
+        Log.d("FrequencyDebug", "=== SAVING FREQUENCY TO FIRESTORE ===");
+        Log.d("FrequencyDebug", "User ID: " + userId);
+        Log.d("FrequencyDebug", "Frequency: " + frequencyHours + " hours");
+
+        db.collection("users").document(userId).collection("user_preferences")
+                .document("sunscreen_settings")
+                .set(frequencyData)
+                .addOnSuccessListener(aVoid -> {
+                    Log.d("FrequencyDebug", "SUCCESS: Frequency saved for countdown: " + frequencyHours + " hours");
+                })
+                .addOnFailureListener(e -> {
+                    Log.e("FrequencyDebug", "FAILED to save frequency: " + e.getMessage());
+                });
+    }
     private void createReminder(String userId, Map<String, Object> reminderSettings) {
 
         //DebuG
@@ -237,6 +255,11 @@ public class NotificationsDialog extends DialogFragment {
     }
 
     private void editReminder(String userId, Map<String, Object> reminderSettings) {
+        int frequencyHours = (int) reminderSettings.get("frequencyHours");
+
+        // Save the frequency for countdown
+        storeFrequencyForCountdown(userId, frequencyHours);
+
         db.collection("users").document(userId).collection("settings").document(alarmIdToEdit)
                 .set(reminderSettings)
                 .addOnSuccessListener(documentReference -> {
