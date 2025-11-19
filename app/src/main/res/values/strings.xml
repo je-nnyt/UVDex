@@ -11,10 +11,13 @@
       - MINIMAL (0-2): No protection needed\n
       - LOW (3-5): Protection recommended\n
       - MODERATE (6-7): Protection essential\n
-      - HIGH (8+): Extra protection needed\n\n
+      - HIGH (8-10): Extra protection needed\n
+      - EXTREME (11+): Avoid going outside\n
     • Click \"I applied sunscreen\" to track your sunscreen applications\n\n
     • Reapply sunscreen every 2 hours for optimal protection\n\n
-    • The countdown timer helps you remember when to reapply\n\n
-    • Check your sunscreen stats in the Statistics section
+    • The countdown timer helps you remember when to reapply, this can be changed through the notification page and is set by default to 2 hours\n\n
+    • Check your sunscreen stats in the Statistics section\n\n
+    • You can change your display name from the profile\n\n
+    • You can add a reminder from the notification page that will tell you to wear sunscreen if it reaches the UV Index threshold you have set or if it the frequency you have chosen has elapsed. This will only be active during the time you have set as your active alert hours.\n\n
 </string>
 </resources>
