@@ -28,6 +28,9 @@ import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.ValueEventListener;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.database.MutableData;
+
+import com.google.firebase.database.Transaction;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -56,6 +59,8 @@ public class HomeFragment extends Fragment {
 
     private TextView lastAppliedText;
 
+    private TextView levelText, pointsText;
+
     public HomeFragment() {
         // Required empty public constructor
     }
@@ -71,6 +76,7 @@ public class HomeFragment extends Fragment {
         loadUserData();
         setupSunscreenButton();
         loadLastApplicationTime();
+        loadUserLevel();
         uvRepo = new UvRepository();
         uvRepo.start(new UvRepository.UvCallback() {
             @Override
@@ -143,6 +149,8 @@ public class HomeFragment extends Fragment {
         sunscreenButton = view.findViewById(R.id.SunscreenButton);
         countdownTimer = view.findViewById(R.id.countdownTimer);
         lastAppliedText = view.findViewById(R.id.lastAppliedText);
+        levelText = view.findViewById(R.id.levelText);
+        pointsText = view.findViewById(R.id.pointsText);
 
     }
 
@@ -283,6 +291,7 @@ public class HomeFragment extends Fragment {
                     Toast.makeText(getContext(), "Sunscreen application recorded! (Total today: " + newCount + ")", Toast.LENGTH_SHORT).show();
                     // Start the 3-hour countdown
                     startCountdownTimer(2 * 60 * 60 * 1000);
+                    updateTotalApplicationsAndLevel();
                 })
                 .addOnFailureListener(e -> {
                     Toast.makeText(getContext(), "Failed to record application", Toast.LENGTH_SHORT).show();
@@ -301,6 +310,7 @@ public class HomeFragment extends Fragment {
                     // Start the 3-hour countdown
                     startCountdownTimer(2 * 60 * 60 * 1000);
                     loadLastApplicationTime();
+                    updateTotalApplicationsAndLevel();
 
                 })
                 .addOnFailureListener(e -> {
@@ -570,6 +580,86 @@ public class HomeFragment extends Fragment {
     private String formatTimestampToTime(long timestamp) {
         SimpleDateFormat sdf = new SimpleDateFormat("hh:mm a", Locale.getDefault());
         return sdf.format(new Date(timestamp));
+    }
+
+    private void updateTotalApplicationsAndLevel() {
+        FirebaseUser currentUser = mAuth.getCurrentUser();
+        if (currentUser == null) return;
+
+        DatabaseReference userStatsRef = FirebaseDatabase.getInstance()
+                .getReference("user_progress")
+                .child(currentUser.getUid())
+                .child("totalApplications");
+
+        userStatsRef.runTransaction(new Transaction.Handler() {
+            @NonNull
+            @Override
+            public Transaction.Result doTransaction(@NonNull MutableData currentData) {
+
+                Integer currentValue = currentData.getValue(Integer.class);
+                if (currentValue == null) currentValue = 0;
+
+                currentValue++;   // increment
+                currentData.setValue(currentValue);
+
+                return Transaction.success(currentData);
+            }
+
+            @Override
+            public void onComplete(DatabaseError error, boolean committed, DataSnapshot currentData) {
+                if (committed && currentData != null) {
+                    Integer updated = currentData.getValue(Integer.class);
+                    if (updated != null) {
+                        updateLevelAndPoints(updated);
+                    }
+                }
+            }
+        });
+    }
+
+    private void loadUserLevel() {
+        FirebaseUser currentUser = mAuth.getCurrentUser();
+        if (currentUser == null) return;
+
+        DatabaseReference ref = FirebaseDatabase.getInstance()
+                .getReference("user_progress")
+                .child(currentUser.getUid())
+                .child("totalApplications");
+
+        ref.addValueEventListener(new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+                Integer total = snapshot.getValue(Integer.class);
+                if (total == null) total = 0;
+
+                updateLevelAndPoints(total);
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {}
+        });
+    }
+
+
+    private void updateLevelAndPoints(int totalApplications) {
+
+        // ✔ Level increases every 10 clicks
+        int level = (totalApplications / 10) + 1;
+
+        // ✔ Points NEVER reset — total points = totalApplications
+        int points = totalApplications;
+
+        levelText.setText(" Level " + level);
+        pointsText.setText(" Points: " + points);
+
+        // ✔ Only show toast when crossing multiples of 10
+        if (totalApplications % 10 == 0 && totalApplications != 0) {
+            Toast.makeText(
+                    getContext(),
+                    "🎉 Congratulations! You've reached Level " + level + "!",
+                    Toast.LENGTH_LONG
+            ).show();
+        }
     }
 
 
