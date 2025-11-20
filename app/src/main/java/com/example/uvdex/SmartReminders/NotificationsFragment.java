@@ -1,6 +1,7 @@
 package com.example.uvdex.SmartReminders;
 
 import android.Manifest;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
@@ -54,6 +55,24 @@ public class NotificationsFragment extends Fragment {
             });
 
     @Override
+    public void onResume() {
+        super.onResume();
+        startUvMonitoringService();
+    }
+
+    private void startUvMonitoringService() {
+        if (getActivity() == null) return;
+
+        Intent serviceIntent = new Intent(getActivity(), UVMonitoringService.class);
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            getActivity().startForegroundService(serviceIntent);
+        } else {
+            getActivity().startService(serviceIntent);
+        }
+    }
+
+    @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
 
         View view = inflater.inflate(R.layout.fragment_notifications, container, false);
@@ -80,13 +99,13 @@ public class NotificationsFragment extends Fragment {
             }
         }
 
-        // user clicks on the + button
+        //user clicks on the + button
         fabAddAlarm.setOnClickListener(v->{
             NotificationsDialog dialog =  NotificationsDialog.newInstance(null);
             dialog.show(getParentFragmentManager(),"AddAlarmDialog");
         });
 
-        // Load any existing alerts when the screen first appears
+        //Load any existing alerts when the screen first appears
         loadAndDisplaySmartAlert();
 
         return view;
