@@ -157,7 +157,6 @@ public class HomeFragment extends Fragment {
         nameText = view.findViewById(R.id.nameText);
         uvIndexValue = view.findViewById(R.id.uvIndexValue);
         riskLevel = view.findViewById(R.id.riskLevel);
-        sunscreenReminder = view.findViewById(R.id.sunscreenReminder);
         logoutBtn = view.findViewById(R.id.logout);
         sunscreenButton = view.findViewById(R.id.SunscreenButton);
         countdownTimer = view.findViewById(R.id.countdownTimer);
@@ -266,10 +265,12 @@ public class HomeFragment extends Fragment {
 
                     // Update existing record
                     updateSunscreenRecord(todayDate, (applicationCount != null ? applicationCount : 0) + 1);
+                    updateTotalApplicationsAndLevel();
                 } else {
                     // Create new record for today
                     Log.d("SunscreenDebug", "Creating new record for today");
                     createNewSunscreenRecord(todayDate);
+                    updateTotalApplicationsAndLevel();
                 }
             }
 
@@ -660,7 +661,7 @@ public class HomeFragment extends Fragment {
         if (currentUser == null) return;
 
         DatabaseReference userStatsRef = FirebaseDatabase.getInstance()
-                .getReference("user_progress")
+                .getReference("users")
                 .child(currentUser.getUid())
                 .child("totalApplications");
 
@@ -684,7 +685,10 @@ public class HomeFragment extends Fragment {
                     Integer updated = currentData.getValue(Integer.class);
                     if (updated != null) {
                         updateLevelAndPoints(updated);
+                        Log.d("PointsDebug", "Points updated: " + updated);
                     }
+                }else if (error != null) {
+                    Log.e("PointsDebug", "Transaction failed: " + error.getMessage());
                 }
             }
         });
@@ -695,7 +699,7 @@ public class HomeFragment extends Fragment {
         if (currentUser == null) return;
 
         DatabaseReference ref = FirebaseDatabase.getInstance()
-                .getReference("user_progress")
+                .getReference("users")
                 .child(currentUser.getUid())
                 .child("totalApplications");
 
@@ -706,6 +710,8 @@ public class HomeFragment extends Fragment {
                 if (total == null) total = 0;
 
                 updateLevelAndPoints(total);
+                Log.d("PointsDebug", "Loaded points: " + total);
+
             }
 
             @Override
