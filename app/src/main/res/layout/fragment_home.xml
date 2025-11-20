@@ -105,10 +105,9 @@
 
                 <!-- Sunscreen Reminder -->
                 <TextView
-                    android:id="@+id/sunscreenReminder"
+                    android:id="@+id/recommendationsText"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Wear sunscreen"
                     android:textSize="16sp"
                     android:gravity="center"
                     android:textColor="@color/black" />

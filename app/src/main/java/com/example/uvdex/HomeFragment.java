@@ -1,6 +1,8 @@
 package com.example.uvdex;
 
+import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.os.Bundle;
 import androidx.core.content.ContextCompat;
 
@@ -17,7 +19,11 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
+import androidx.work.OneTimeWorkRequest;
+import androidx.work.WorkManager;
 
+import com.example.uvdex.Authentication.LogInActivity;
+import com.example.uvdex.SmartReminders.UvCheckWorker;
 import com.google.android.material.button.MaterialButton;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
@@ -41,7 +47,7 @@ import java.util.Map;
 
 public class HomeFragment extends Fragment {
 
-    private TextView welcomeText, nameText, uvIndexValue, riskLevel, sunscreenReminder, countdownTimer;
+    private TextView welcomeText, nameText, uvIndexValue, riskLevel, recommendationsText, countdownTimer;
     private MaterialButton sunscreenButton;
     private Button logoutBtn;
     private FirebaseAuth mAuth;
@@ -58,12 +64,14 @@ public class HomeFragment extends Fragment {
     private boolean isTimerRunning = false;
 
     private TextView lastAppliedText;
+    private int currentFrequencyHours = 2;
 
     private TextView levelText, pointsText;
 
     public HomeFragment() {
         // Required empty public constructor
     }
+
 
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container,
@@ -76,6 +84,7 @@ public class HomeFragment extends Fragment {
         loadUserData();
         setupSunscreenButton();
         loadLastApplicationTime();
+        loadFrequencySetting();
         loadUserLevel();
         uvRepo = new UvRepository();
         uvRepo.start(new UvRepository.UvCallback() {
@@ -83,12 +92,15 @@ public class HomeFragment extends Fragment {
             public void onValue(Double uvi) {
                 if (uvi == null) {
                     uvIndexValue.setText("--");
-                    sunscreenReminder.setVisibility(View.GONE);
+                    recommendationsText.setVisibility(View.GONE);
                     riskLevel.setText("Risk: —");
                     return;
                 }
                 uvIndexValue.setText(String.format(java.util.Locale.US, "%.1f", uvi));
                 updateRiskLevel(uvi);
+
+                //test fix notif
+                triggerNotificationCheck(uvi);
             }
             @Override
             public void onError(@NonNull DatabaseError e) {
@@ -122,6 +134,7 @@ public class HomeFragment extends Fragment {
         // Check for active countdown when fragment becomes visible
         checkForActiveCountdown();
         loadLastApplicationTime();
+        loadFrequencySetting();
     }
 
     @Override
@@ -148,6 +161,7 @@ public class HomeFragment extends Fragment {
         logoutBtn = view.findViewById(R.id.logout);
         sunscreenButton = view.findViewById(R.id.SunscreenButton);
         countdownTimer = view.findViewById(R.id.countdownTimer);
+        recommendationsText = view.findViewById(R.id.recommendationsText);
         lastAppliedText = view.findViewById(R.id.lastAppliedText);
         levelText = view.findViewById(R.id.levelText);
         pointsText = view.findViewById(R.id.pointsText);
@@ -187,6 +201,33 @@ public class HomeFragment extends Fragment {
             checkAndRecordSunscreenApplication();
         });
     }
+    private void loadFrequencySetting() {
+        FirebaseUser currentUser = mAuth.getCurrentUser();
+        if (currentUser == null) return;
+
+        String userId = currentUser.getUid();
+
+        db.collection("users").document(userId).collection("user_preferences")
+                .document("sunscreen_settings")
+                .get()
+                .addOnSuccessListener(documentSnapshot -> {
+                    if (documentSnapshot.exists() && documentSnapshot.contains("sunscreenFrequencyHours")) {
+                        currentFrequencyHours = documentSnapshot.getLong("sunscreenFrequencyHours").intValue();
+                        Log.d("FrequencyDebug", "Loaded frequency: " + currentFrequencyHours + " hours");
+
+                        // Update button state with new frequency
+                        updateButtonState();
+                    } else {
+                        // Use default frequency
+                        currentFrequencyHours = 2;
+                        Log.d("FrequencyDebug", "Using default frequency: " + currentFrequencyHours + " hours");
+                    }
+                })
+                .addOnFailureListener(e -> {
+                    Log.e("FrequencyDebug", "Error loading frequency: " + e.getMessage());
+                    currentFrequencyHours = 2; // Default fallback
+                });
+    }
 
     private void checkAndRecordSunscreenApplication() {
         String currentUserId = mAuth.getCurrentUser().getUid();
@@ -203,20 +244,21 @@ public class HomeFragment extends Fragment {
 
                     Log.d("SunscreenDebug", "Last application time: " + lastApplicationTime);
                     Log.d("SunscreenDebug", "Application count: " + applicationCount);
+                    Log.d("FrequencyDebug", "Current frequency: " + currentFrequencyHours + " hours");
 
                     if (lastApplicationTime != null) {
                         long currentTime = System.currentTimeMillis();
                         long timeDiff = currentTime - lastApplicationTime;
-                        long twoHoursInMillis = 2 * 60 * 60 * 1000;
+                        long frequencyInMillis = currentFrequencyHours * 60 * 60 * 1000;
 
                         Log.d("SunscreenDebug", "Time difference: " + timeDiff + " ms");
-                        Log.d("SunscreenDebug", "2 hours in ms: " + twoHoursInMillis + " ms");
+                        Log.d("SunscreenDebug", "2 hours in ms: " + frequencyInMillis + " ms");
 
-                        if (timeDiff < twoHoursInMillis) {
-                            long remainingTime = twoHoursInMillis - timeDiff;
+                        if (timeDiff < frequencyInMillis) {
+                            long remainingTime = frequencyInMillis - timeDiff;
                             startCountdownTimer(remainingTime);
                             Toast.makeText(getContext(),
-                                    "Please wait until the timer expires to apply again",
+                                    "Please wait " + currentFrequencyHours + " hour(s) between applications",
                                     Toast.LENGTH_LONG).show();
                             return;
                         }
@@ -290,8 +332,9 @@ public class HomeFragment extends Fragment {
                 .addOnSuccessListener(aVoid -> {
                     Toast.makeText(getContext(), "Sunscreen application recorded! (Total today: " + newCount + ")", Toast.LENGTH_SHORT).show();
                     // Start the 3-hour countdown
-                    startCountdownTimer(2 * 60 * 60 * 1000);
-                    updateTotalApplicationsAndLevel();
+                    startCountdownTimer(currentFrequencyHours * 60 * 60 * 1000);
+                    loadLastApplicationTime();
+
                 })
                 .addOnFailureListener(e -> {
                     Toast.makeText(getContext(), "Failed to record application", Toast.LENGTH_SHORT).show();
@@ -308,9 +351,8 @@ public class HomeFragment extends Fragment {
                 .addOnSuccessListener(aVoid -> {
                     Toast.makeText(getContext(), "Sunscreen application recorded!", Toast.LENGTH_SHORT).show();
                     // Start the 3-hour countdown
-                    startCountdownTimer(2 * 60 * 60 * 1000);
+                    startCountdownTimer(currentFrequencyHours * 60 * 60 * 1000);
                     loadLastApplicationTime();
-                    updateTotalApplicationsAndLevel();
 
                 })
                 .addOnFailureListener(e -> {
@@ -409,7 +451,7 @@ public class HomeFragment extends Fragment {
         countdownTimer.setText(timeText);
 
         // Update button text to show it's disabled
-        sunscreenButton.setText("Application recorded");
+        sunscreenButton.setText(String.format("Apply again in %d hour(s)", currentFrequencyHours));
     }
 
     private void updateButtonState() {
@@ -424,11 +466,11 @@ public class HomeFragment extends Fragment {
                     if (lastApplicationTime != null) {
                         long currentTime = System.currentTimeMillis();
                         long timeDiff = currentTime - lastApplicationTime;
-                        long twoHoursInMillis = 2 * 60 * 60 * 1000;
+                        long frequencyInMillis = currentFrequencyHours * 60 * 60 * 1000;
 
-                        if (timeDiff < twoHoursInMillis) {
+                        if (timeDiff < frequencyInMillis ) {
                             // Start countdown with remaining time
-                            long remainingTime = twoHoursInMillis - timeDiff;
+                            long remainingTime = frequencyInMillis  - timeDiff;
                             startCountdownTimer(remainingTime);
                         } else {
                             // Timer expired, enable button
@@ -501,22 +543,38 @@ public class HomeFragment extends Fragment {
     }
 
     private void updateRiskLevel(double uvIndex) {
-        if (uvIndex >= 8.0) {
-            riskLevel.setText("Risk: HIGH!");
+        //Recommendation Strings
+        String extremeRec= "Avoid being outside! Use SPF 50+ sunscreen Seek shade, wear protective clothing, a hat, and use SPF 50+ sunscreen!";
+        String veryHighRec = " Take extra precautions. Apply SPF 50+! Seek shade and wear protective clothing.";
+        String highRec = "Protection against sun damage is needed. Apply SPF 50+ sunscreen Wear protective clothing, a hat, and sunglasses.";
+        String moderateRec = "Protection is needed. If you are outside, seek shade and wear protective clothing.";
+        String lowRec = "No protection needed! You can safely enjoy the outdoors :)";
+
+        if (uvIndex >= 11.0) {
+            riskLevel.setText("Risk: EXTREME!");
+            riskLevel.setTextColor(getResources().getColor(android.R.color.holo_purple));
+            recommendationsText.setText(extremeRec);
+            recommendationsText.setVisibility(View.VISIBLE);
+        } else if (uvIndex >= 8.0 && uvIndex <=10.0) {
+            riskLevel.setText("Risk: VERY HIGH");
             riskLevel.setTextColor(getResources().getColor(android.R.color.holo_red_dark));
-            sunscreenReminder.setVisibility(View.VISIBLE);
-        } else if (uvIndex >= 6.0) {
-            riskLevel.setText("Risk: MODERATE");
+            recommendationsText.setText(veryHighRec);
+            recommendationsText.setVisibility(View.VISIBLE);
+        } else if (uvIndex >= 6 && uvIndex <= 7) {
+            riskLevel.setText("Risk: HIGH ");
             riskLevel.setTextColor(getResources().getColor(android.R.color.holo_orange_dark));
-            sunscreenReminder.setVisibility(View.VISIBLE);
-        } else if (uvIndex >= 3.0) {
+            recommendationsText.setText(highRec);
+            recommendationsText.setVisibility(View.VISIBLE);
+        } else if (uvIndex >= 3 && uvIndex <= 5){
+            riskLevel.setText("Risk: MODERATE ");
+            riskLevel.setTextColor(getResources().getColor(android.R.color.holo_orange_light));
+            recommendationsText.setText(moderateRec);
+            recommendationsText.setVisibility(View.VISIBLE);
+        }else {
             riskLevel.setText("Risk: LOW");
             riskLevel.setTextColor(getResources().getColor(android.R.color.holo_green_dark));
-            sunscreenReminder.setVisibility(View.VISIBLE);
-        } else {
-            riskLevel.setText("Risk: MINIMAL");
-            riskLevel.setTextColor(getResources().getColor(android.R.color.darker_gray));
-            sunscreenReminder.setVisibility(View.GONE);
+            recommendationsText.setText(lowRec);
+            recommendationsText.setVisibility(View.VISIBLE);
         }
     }
 
@@ -580,6 +638,21 @@ public class HomeFragment extends Fragment {
     private String formatTimestampToTime(long timestamp) {
         SimpleDateFormat sdf = new SimpleDateFormat("hh:mm a", Locale.getDefault());
         return sdf.format(new Date(timestamp));
+    }
+
+    //For notifs
+    private void triggerNotificationCheck(double uvValue) {
+        Log.d("HomeFragment", "UV received: " + uvValue + " - Storing for notifications");
+
+        // Store in SharedPreferences for workers
+        SharedPreferences prefs = requireContext().getSharedPreferences("UVData", Context.MODE_PRIVATE);
+        prefs.edit().putFloat("latestUV", (float) uvValue).apply();
+
+        // Trigger immediate notification check
+        OneTimeWorkRequest workRequest = new OneTimeWorkRequest.Builder(UvCheckWorker.class).build();
+        WorkManager.getInstance(requireContext()).enqueue(workRequest);
+
+        Log.d("HomeFragment", "Notification check triggered with UV: " + uvValue);
     }
 
     private void updateTotalApplicationsAndLevel() {
