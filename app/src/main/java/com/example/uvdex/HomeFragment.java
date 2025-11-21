@@ -651,19 +651,19 @@ public class HomeFragment extends Fragment {
     }
 
     //For notifs
-    private void triggerNotificationCheck(double uvValue) {
-        Log.d("HomeFragment", "UV received: " + uvValue + " - Storing for notifications");
-
-        // Store in SharedPreferences for workers
-        SharedPreferences prefs = requireContext().getSharedPreferences("UVData", Context.MODE_PRIVATE);
-        prefs.edit().putFloat("latestUV", (float) uvValue).apply();
-
-        // Trigger immediate notification check
-        OneTimeWorkRequest workRequest = new OneTimeWorkRequest.Builder(UvCheckWorker.class).build();
-        WorkManager.getInstance(requireContext()).enqueue(workRequest);
-
-        Log.d("HomeFragment", "Notification check triggered with UV: " + uvValue);
-    }
+//    private void triggerNotificationCheck(double uvValue) {
+//        Log.d("HomeFragment", "UV received: " + uvValue + " - Storing for notifications");
+//
+//        // Store in SharedPreferences for workers
+//        SharedPreferences prefs = requireContext().getSharedPreferences("UVData", Context.MODE_PRIVATE);
+//        prefs.edit().putFloat("latestUV", (float) uvValue).apply();
+//
+//        // Trigger immediate notification check
+//        OneTimeWorkRequest workRequest = new OneTimeWorkRequest.Builder(UvCheckWorker.class).build();
+//        WorkManager.getInstance(requireContext()).enqueue(workRequest);
+//
+//        Log.d("HomeFragment", "Notification check triggered with UV: " + uvValue);
+//    }
 
     private void updateTotalApplicationsAndLevel() {
         FirebaseUser currentUser = mAuth.getCurrentUser();
