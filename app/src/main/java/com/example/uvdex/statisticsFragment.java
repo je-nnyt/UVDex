@@ -9,6 +9,9 @@ import android.webkit.WebView;
 
 import androidx.fragment.app.Fragment;
 
+import com.github.mikephil.charting.data.Entry;
+import com.github.mikephil.charting.highlight.Highlight;
+import com.github.mikephil.charting.listener.OnChartValueSelectedListener;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.database.*;
@@ -28,8 +31,6 @@ import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Calendar;
-import java.util.Objects;
 
 public class statisticsFragment extends Fragment {
     private WebView webView;
@@ -55,6 +56,7 @@ public class statisticsFragment extends Fragment {
         String[] days = {"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"};
         int[] counts = new int[7];
         float[] uvCounts = new float[7];
+        String[] dateKeys = new String[7];
 
         // ---- Sunscreen Application Tracker (unchanged) ----
         String uid = user.getUid();
@@ -66,6 +68,13 @@ public class statisticsFragment extends Fragment {
         ZonedDateTime weekStart = now.with(java.time.temporal.TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
                 .toLocalDate().atStartOfDay(ZoneId.systemDefault());
         ZonedDateTime weekEnd = weekStart.plusDays(7);
+
+        ZonedDateTime temp = weekStart;
+        DateTimeFormatter fmt = DateTimeFormatter.ofPattern("yyyy-MM-dd");
+        for (int i = 0; i < 7; i++){
+            dateKeys[i] = temp.format(fmt);
+            temp = temp.plusDays(1);
+        }
 
         // Sunscreen chart: same as before
         ref.get().addOnSuccessListener(snapshot -> {
@@ -107,6 +116,28 @@ public class statisticsFragment extends Fragment {
             styleAxis(barChart, days);
             barChart.setFitBars(true);
             barChart.invalidate();
+
+            barChart.setOnChartValueSelectedListener(new OnChartValueSelectedListener() {
+                @Override
+                public void onValueSelected(Entry e, Highlight h) {
+                    int idx = (int) e.getX();
+                    if (idx < 0 || idx >= dateKeys.length) return;
+
+                    String selDate = dateKeys[idx]; // day user selected
+
+                    HourApplications frag_hrs = HourApplications.newInstance(uid, selDate);
+
+                    requireActivity().getSupportFragmentManager()
+                            .beginTransaction()
+                            .replace(R.id.statistics, frag_hrs)
+                            .addToBackStack(null)
+                            .commit();
+                }
+
+                @Override
+                public void onNothingSelected() { }
+            });
+
         }).addOnFailureListener(e -> {
             ArrayList<BarEntry> entries = new ArrayList<>();
             for (int i = 0; i < 7; i++) entries.add(new BarEntry(i, 0));
@@ -227,5 +258,24 @@ public class statisticsFragment extends Fragment {
         } catch (Exception ignore) {
             return null;
         }
+    }
+    // ----------------- For Display per hour -----------------------//
+    // the way it works, if you click on any day, user gets displayed hour-by-hour
+    public void HourDisplay(String dateKey, BarChart hbarChart, String h_uid){
+        DatabaseReference dailyRef = FirebaseDatabase.getInstance()
+                .getReference("sunscreen_logs")
+                .child(h_uid)
+                .child(dateKey)
+                .child("applications");
+
+        dailyRef.get().addOnSuccessListener(snapshot -> {
+
+            ArrayList<BarEntry> entries = new ArrayList<>();
+            ArrayList<String> hourLabels = new ArrayList<>();
+
+            int i = 0;
+
+
+        });
     }
 }
