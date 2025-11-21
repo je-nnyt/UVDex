@@ -24,11 +24,11 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Smart Sunscreen Reminders"
-                android:textSize="24sp"
-                android:textStyle="bold"
                 android:gravity="center"
-                android:textColor="#333333" />
+                android:text="Smart Sunscreen Reminder"
+                android:textColor="#333333"
+                android:textSize="24sp"
+                android:textStyle="bold" />
 
             <LinearLayout
                 android:id="@+id/alarmsContainer"

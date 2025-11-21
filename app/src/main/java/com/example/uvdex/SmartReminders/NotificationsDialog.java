@@ -1,6 +1,7 @@
 package com.example.uvdex.SmartReminders;
 
 import android.app.TimePickerDialog;
+import android.content.Intent;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.LayoutInflater;
@@ -31,7 +32,8 @@ public class NotificationsDialog extends DialogFragment {
 
     public static final int NUMBER_OF_MINUTES_IN_1_HOUR = 60;
     private Spinner spinnerFrequency, spinnerUvThreshold;
-    private Button btnStartTime, btnEndTime, btnSaveReminder, btnCancel;
+    private Button btnStartTime, btnEndTime, btnDelete;
+    TextView btnSaveReminder, btnCancel;
 
     private EditText editTextMessage;
     private int startHour = -1, startMinute =-1;
@@ -76,7 +78,6 @@ public class NotificationsDialog extends DialogFragment {
         auth = FirebaseAuth.getInstance();
 
         findViewsForEachElement(view);
-
         setFieldsValue();
         setupSpinners();
 
@@ -87,7 +88,27 @@ public class NotificationsDialog extends DialogFragment {
             //Set default text in dialog for new alarm to add
             clearUiFields();
         }
+
         return view;
+    }
+
+    @Override
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+
+        // Make the delete button visible and functional only when editing an alarm
+        if (alarmIdToEdit != null) {
+            btnDelete.setVisibility(View.VISIBLE);
+            btnDelete.setOnClickListener(v -> {
+                FirebaseUser currentUser = auth.getCurrentUser();
+                if (currentUser != null) {
+                    // Directly call the delete method without confirmation
+                    deleteSmartAlert(currentUser.getUid(), alarmIdToEdit);
+                }
+            });
+        } else {
+            btnDelete.setVisibility(View.GONE);
+        }
     }
 
     private void setFieldsValue() {
@@ -107,6 +128,7 @@ public class NotificationsDialog extends DialogFragment {
         btnEndTime = view.findViewById(R.id.btnEndTime);
         editTextMessage = view.findViewById(R.id.editTxt_Message);
         btnSaveReminder = view.findViewById(R.id.btnSaveReminder);
+        btnDelete = view.findViewById(R.id.btnDelete);
     }
 
     private void setupSpinners(){
@@ -219,16 +241,19 @@ public class NotificationsDialog extends DialogFragment {
                 .addOnSuccessListener(documentReference -> {
                     Log.d("Firestore", "New document saved wit ID: " + documentReference);
 
-                    //Send a sucessful message
+
+                    //Send a successful message
                     if (getContext() != null) {
                         Toast.makeText(getContext(), "Smart Alert Saved", Toast.LENGTH_SHORT).show();
                     }
 
                     if (isAdded() && getParentFragmentManager() != null) {
                         Bundle result = new Bundle();
-                        result.putBoolean("isNewAlarm", true);
-                        getParentFragmentManager().setFragmentResult("alarmSaved", result);
+                        result.putBoolean("refreshList", true);
+                        getParentFragmentManager().setFragmentResult("alarmAction", result);
                     }
+
+                    triggerImmediateConditionCheck(alarmIdToEdit,reminderSettings);
 
                     dismiss();
                 })
@@ -246,6 +271,8 @@ public class NotificationsDialog extends DialogFragment {
                 .addOnSuccessListener(documentReference -> {
                     Log.d("Firestore", "Document with ID " + alarmIdToEdit + " successfully updated: ");
 
+
+                    triggerImmediateConditionCheck(alarmIdToEdit,reminderSettings);
                     //Send a successful message
                     if (getContext() != null) {
                         Toast.makeText(getContext(), "Smart Alert Saved", Toast.LENGTH_SHORT).show();
@@ -253,8 +280,8 @@ public class NotificationsDialog extends DialogFragment {
 
                     if (isAdded() && getParentFragmentManager() != null) {
                         Bundle result = new Bundle();
-                        result.putBoolean("isNewAlarm", true);
-                        getParentFragmentManager().setFragmentResult("alarmSaved", result);
+                        result.putBoolean("refreshList", true);
+                        getParentFragmentManager().setFragmentResult("alarmAction", result);
                     }
 
                     dismiss();
@@ -321,7 +348,7 @@ public class NotificationsDialog extends DialogFragment {
                 })
                 .addOnFailureListener(e -> {
                     //Handle failure
-                    Toast.makeText(getContext(), "Failed to laord alarm settings", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(getContext(), "Failed to load alarm settings", Toast.LENGTH_SHORT).show();
                     dismiss();
                     });
 }
@@ -407,5 +434,37 @@ public class NotificationsDialog extends DialogFragment {
             }
         }
 
+    // Deletes the document from Firestore and refreshes the UI
+    private void deleteSmartAlert(String userId, String alarmId) {
+       FirebaseFirestore db = FirebaseFirestore.getInstance();
+       db.collection("users").document(userId).collection("settings").document(alarmId)
+               .delete()
+               .addOnSuccessListener( aVoid -> {
+                   if (getContext()!= null){
+                       Toast.makeText(getContext(), "Smart Reminder Deleted", Toast.LENGTH_SHORT).show();
+                       Bundle result = new Bundle();
+                       result.putBoolean("refreshList", true);
+                       getParentFragmentManager().setFragmentResult("alarmAction", result);
+                       dismiss();
+                   }
+               })
+               .addOnFailureListener( e-> {
+                   if (getContext()!= null){
+                       Toast.makeText(getContext(), "Failed to delete notification.", Toast.LENGTH_SHORT).show();
+                   }
+               });
+    }
+
+    private void triggerImmediateConditionCheck(String alarmId, Map<String, Object> alarmSettings) {
+        if (getContext() == null) return;
+
+        Log.d("NotificationsDialog", "Triggering immediate condition check for alarm: " + alarmId);
+
+        // Use AlarmReceiver to trigger an immediate check
+        Intent alarmIntent = new Intent(getContext(), AlarmReceiver.class);
+        alarmIntent.setAction("com.example.uvdex.SMART_REMINDER_CHECK");
+        alarmIntent.putExtra("alarmId", alarmId);
+        getContext().sendBroadcast(alarmIntent);
+    }
 
 }

@@ -29,7 +29,7 @@ public class  AlarmReceiver extends BroadcastReceiver {
             serviceIntent.setAction("com.example.uvdex.ACTION_CHECK_ALARM");
             serviceIntent.putExtra("alarmId", alarmId);
 
-            context.startService(serviceIntent); // <-- CRITICAL CHANGE
+            context.startService(serviceIntent);
 
         }
 

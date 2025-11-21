@@ -49,6 +49,8 @@ public class MainActivity extends AppCompatActivity {
         //Initialize Firestore instance
         db = FirebaseFirestore.getInstance();
 
+        startUvServiceWithPermissionCheck();
+
         replaceFragment(new HomeFragment());
         binding.bottomNavigationView.setBackground(null);
         binding.bottomNavigationView.setOnItemSelectedListener(item -> {

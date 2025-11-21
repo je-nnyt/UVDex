@@ -57,7 +57,11 @@ public class UVMonitoringService extends Service {
             String alarmId = intent.getStringExtra("alarmId");
             scheduleAlarmFetchAndCheck(alarmId, true);
 
-            stopSelfResult(startId);
+            if(alarmId != null || alarmId.isEmpty()){
+                stopSelfResult(startId);
+                return START_NOT_STICKY;
+            }
+
 
         } else {
             // Initial service startup (e.g., from LogInActivity or reboot)
@@ -110,6 +114,10 @@ public class UVMonitoringService extends Service {
      * Schedules the next UV fetch and check for a single alarm ID.
      */
     public void scheduleAlarmFetchAndCheck(String alarmId, boolean isScheduledCheck) {
+
+        if (alarmId == null || alarmId.isEmpty()) {
+            return;
+        }
         FirebaseUser currentUser = mAuth.getCurrentUser();
         if (currentUser == null) return;
 
