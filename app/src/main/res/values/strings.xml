@@ -5,4 +5,5 @@
     <string name="sunscreen">Sunscreen</string>
     <string name="time_period_appl">This Week</string>
     <string name="daily_application">Daily Application</string>
+    <string name="hourly_application">Hourly Application</string>
 </resources>
