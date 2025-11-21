@@ -120,23 +120,28 @@ public class statisticsFragment extends Fragment {
             barChart.setOnChartValueSelectedListener(new OnChartValueSelectedListener() {
                 @Override
                 public void onValueSelected(Entry e, Highlight h) {
-                    int idx = (int) e.getX();
+
+                    if (!isAdded()) return;
+
+                    float xf = e.getX();
+                    if (Float.isNaN(xf)) return;
+
+                    int idx = Math.round(xf);
                     if (idx < 0 || idx >= dateKeys.length) return;
 
-                    String selDate = dateKeys[idx]; // day user selected
+                    String selDate = dateKeys[idx];
 
                     HourApplications frag_hrs = HourApplications.newInstance(uid, selDate);
 
                     requireActivity().getSupportFragmentManager()
                             .beginTransaction()
-                            .replace(R.id.statistics, frag_hrs)
+                            .replace(R.id.stats_fragment_container, frag_hrs)
                             .addToBackStack(null)
                             .commit();
                 }
-
                 @Override
                 public void onNothingSelected() { }
-            });
+        });
 
         }).addOnFailureListener(e -> {
             ArrayList<BarEntry> entries = new ArrayList<>();
@@ -146,6 +151,9 @@ public class statisticsFragment extends Fragment {
             styleAxis(barChart, days);
             barChart.setData(barData);
             barChart.invalidate();
+            barChart.setScaleEnabled(false);
+            barChart.setPinchZoom(false);
+            barChart.setDoubleTapToZoomEnabled(false);
         });
 
         // -------------------------
@@ -244,6 +252,9 @@ public class statisticsFragment extends Fragment {
         chart.getLegend().setEnabled(true);
         chart.setFitBars(true);
         chart.animateY(800);
+        chart.setScaleEnabled(false);
+        chart.setPinchZoom(false);
+        chart.setDoubleTapToZoomEnabled(false);
     }
 
     private int dayIndexMon0(DayOfWeek dow) {

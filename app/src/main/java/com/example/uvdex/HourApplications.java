@@ -1,6 +1,7 @@
 package com.example.uvdex;
 
 
+import android.annotation.SuppressLint;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -52,38 +53,42 @@ public class HourApplications extends Fragment {
 
         String h_uid = args.getString(ARG_UID);
         String dateKey = args.getString(ARG_DATE);
+        loadHourlyChart(h_uid, dateKey, hourChart);
 
-        //HourlyApplications(h_uid, dateKey, hourChart);
         return view;
     }
 
-    public HourApplications(String uid, String datekey, BarChart hchart){
+    @SuppressLint("DefaultLocale")
+    private void loadHourlyChart(String uid, String datekey, BarChart hchart){
 
         DatabaseReference ref = FirebaseDatabase.getInstance()
                 .getReference("sunscreen_stats")
-                .child(uid);// each user has their node
+                .child(uid)
+                .child(datekey);// each user has their node
 
-        ref.get().addOnSuccessListener(dataSnapshot -> {
-            ArrayList<BarEntry> h_entries = new ArrayList<>();
-            ArrayList<String> labels = new ArrayList<>();
-            int i = 0;
+        ref.get().addOnSuccessListener(snapshot -> {
 
-            for (DataSnapshot app : dataSnapshot.getChildren()){
+            // bucket counts per hour
+            int[] hourCounts = new int[24];
+
+            for (DataSnapshot app : snapshot.getChildren()) {
                 Long ts = app.getValue(Long.class);
                 if (ts == null) continue;
 
-                ZonedDateTime time = ZonedDateTime.from(Instant.ofEpochMilli(ts).atZone(ZoneId.systemDefault()));
-                int hour = time.getHour();
-                int min = time.getMinute();
+                ZonedDateTime time = Instant.ofEpochMilli(ts)
+                        .atZone(ZoneId.systemDefault());
 
-                labels.add(String.format("00:00", hour,min));
-                h_entries.add(new BarEntry(i, 1f));
-                i++;
+                int hour = time.getHour();
+                hourCounts[hour]++;
             }
-            if (h_entries.isEmpty()) {
-                h_entries.add(new BarEntry(0, 0f));
-                labels.add("No data");
+            ArrayList<BarEntry> h_entries = new ArrayList<>();
+            ArrayList<String> labels = new ArrayList<>();
+
+            for (int h = 0; h < 24; h++) {
+                h_entries.add(new BarEntry(h, hourCounts[h]));
+                labels.add(String.format("%02d:00", h));
             }
+
             BarDataSet set = new BarDataSet(h_entries,datekey);
             BarData data   = new BarData(set);
             hchart.setData(data);

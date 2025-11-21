@@ -53,6 +53,12 @@
             android:layout_margin="16dp"
             android:background="@android:color/white" />
 
+        <FrameLayout
+            android:id="@+id/stats_fragment_container"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp" />
+
 
     </LinearLayout>
 </RelativeLayout>
