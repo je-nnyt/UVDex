@@ -1,6 +1,7 @@
 package com.example.uvdex.SmartReminders;
 
 import android.Manifest;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
@@ -20,9 +21,6 @@ import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentResultListener;
-import androidx.work.ExistingPeriodicWorkPolicy;
-import androidx.work.PeriodicWorkRequest;
-import androidx.work.WorkManager;
 
 import com.example.uvdex.R;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
@@ -41,17 +39,36 @@ public class NotificationsFragment extends Fragment {
 
     private LinearLayout alarmsContainer;
     private View emptyState;
+    private FloatingActionButton fabAddAlarm;
 
-    // ALlows user to enable notifications
+    //ALlows user to enable notifications
     private final ActivityResultLauncher<String> requestPermissionLauncher =
-            registerForActivityResult( new ActivityResultContracts.RequestPermission(), isGranted ->{
-                    if (isGranted){
-                        //show notifications
-                        Toast.makeText(getContext(), "Notifications enabled", Toast.LENGTH_SHORT).show();
-                    } else {
-                        Toast.makeText(getContext(), "Notifications disabled. You will not receive smart reminders", Toast.LENGTH_SHORT).show();
-                    }
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), isGranted -> {
+                if (isGranted) {
+                    //show notifications
+                    Toast.makeText(getContext(), "Notifications enabled", Toast.LENGTH_SHORT).show();
+                } else {
+                    Toast.makeText(getContext(), "Notifications disabled. You will not receive smart reminders", Toast.LENGTH_SHORT).show();
+                }
             });
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        startUvMonitoringService();
+    }
+
+    private void startUvMonitoringService() {
+        if (getActivity() == null) return;
+
+        Intent serviceIntent = new Intent(getActivity(), UVMonitoringService.class);
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            getActivity().startForegroundService(serviceIntent);
+        } else {
+            getActivity().startService(serviceIntent);
+        }
+    }
 
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
@@ -60,33 +77,33 @@ public class NotificationsFragment extends Fragment {
         // Initialize views
         alarmsContainer = view.findViewById(R.id.alarmsContainer);
         emptyState = view.findViewById(R.id.emptyState);
-        FloatingActionButton fabAddAlarm = view.findViewById(R.id.fabAddAlarm);
+        fabAddAlarm = view.findViewById(R.id.fabAddAlarm);
 
         //Set up a listener to wait for a result from the dialog
-        getParentFragmentManager().setFragmentResultListener("alarmSaved", this, new FragmentResultListener() {
-                    @Override
-                    public void onFragmentResult(@NonNull String requestKey, @NonNull Bundle result) {
-                        if(result.getBoolean("isNewAlarm")){
-                            //refresh the list
-                            loadAndDisplaySmartAlert();
-                        }
-                    }
-                });
+        getParentFragmentManager().setFragmentResultListener("alarmAction", this, new FragmentResultListener() {
+            @Override
+            public void onFragmentResult(@NonNull String requestKey, @NonNull Bundle result) {
+                if (result.getBoolean("refreshList")) {
+                    //refresh the list
+                    loadAndDisplaySmartAlert();
+                }
+            }
+        });
 
         //Ask for permissions (runs on Android 13 +
-        if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU){
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             if (ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                 requestPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
             }
         }
 
-        // user clicks on the + button
-        fabAddAlarm.setOnClickListener(v->{
-            NotificationsDialog dialog =  NotificationsDialog.newInstance(null);
-            dialog.show(getParentFragmentManager(),"AddAlarmDialog");
+        //user clicks on the + button
+        fabAddAlarm.setOnClickListener(v -> {
+            NotificationsDialog dialog = NotificationsDialog.newInstance(null);
+            dialog.show(getParentFragmentManager(), "AddAlarmDialog");
         });
 
-        // Load any existing alerts when the screen first appears
+        //Load any existing alerts when the screen first appears
         loadAndDisplaySmartAlert();
 
         return view;
@@ -115,14 +132,16 @@ public class NotificationsFragment extends Fragment {
                     }
                     if (task.isSuccessful()) {
 
-                        if(task.getResult().isEmpty()){
+                        if (task.getResult().isEmpty()) {
                             //No alarms saved
                             emptyState.setVisibility(View.VISIBLE);
                             alarmsContainer.setVisibility(View.GONE);
+                            fabAddAlarm.setVisibility(View.VISIBLE);
                         } else {
                             //Alarm exists, show the container
                             emptyState.setVisibility(View.GONE);
                             alarmsContainer.setVisibility(View.VISIBLE);
+                            fabAddAlarm.setVisibility(View.GONE);
                             for (DocumentSnapshot document : task.getResult()) {
                                 View alertCard = getLayoutInflater().inflate(R.layout.item_alarm, alarmsContainer, false);
 
@@ -135,9 +154,10 @@ public class NotificationsFragment extends Fragment {
                                 Switch alarmSwitch = alertCard.findViewById(R.id.alarmSwitch);
 
                                 //Add a listener of the entire card for modification of settings
-                                alertCard.setOnClickListener(v ->{
+                                alertCard.setOnClickListener(v -> {
                                     NotificationsDialog dialog = NotificationsDialog.newInstance(alarmId);
-                                    dialog.show(getParentFragmentManager(),"EditAlarmDialog");
+                                    dialog.show(getParentFragmentManager(), "EditAlarmDialog");
+
                                 });
 
                                 //Add a listener for the alarm switch
@@ -145,12 +165,12 @@ public class NotificationsFragment extends Fragment {
                                     Map<String, Object> updates = new HashMap<>();
                                     updates.put("enabled", isChecked);
 
-                                    if(!isChecked){
+                                    if (!isChecked) {
                                         updates.put("last_notification_timestamp", 0L);
                                     }
                                     db.collection("users").document(userId).collection("settings").document(alarmId)
                                             .update(updates)
-                                            .addOnSuccessListener( aVoid ->{
+                                            .addOnSuccessListener(aVoid -> {
                                                 Log.d("Firestore", "Alarm" + alarmId + "enabled status updated to " + isChecked);
 
                                             })
@@ -193,11 +213,4 @@ public class NotificationsFragment extends Fragment {
                 });
     }
 
-//    private void deleteSmartAlert (String userId, String alarmId){
-//        db.collection("users").document(userId).collection("settings").document(alarmId)
-//                .delete()
-//                .addOnSucessListener( aVoid ->{
-//                    W
-//                })
-//    }
 }

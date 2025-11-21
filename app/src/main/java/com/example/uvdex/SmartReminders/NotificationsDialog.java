@@ -1,6 +1,7 @@
 package com.example.uvdex.SmartReminders;
 
 import android.app.TimePickerDialog;
+import android.content.Intent;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.LayoutInflater;
@@ -8,6 +9,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.*;
 
+import androidx.annotation.NonNull;
 import androidx.fragment.app.DialogFragment;
 import androidx.work.ExistingPeriodicWorkPolicy;
 import androidx.work.OneTimeWorkRequest;
@@ -25,12 +27,13 @@ import java.util.concurrent.TimeUnit;
 
 import javax.annotation.Nullable;
 
-// Handles the dialog to add alarm
+// Handles the user interface dialog to add/manage alarm and triggers the background work
 public class NotificationsDialog extends DialogFragment {
 
     public static final int NUMBER_OF_MINUTES_IN_1_HOUR = 60;
     private Spinner spinnerFrequency, spinnerUvThreshold;
-    private Button btnStartTime, btnEndTime, btnSaveReminder, btnCancel;
+    private Button btnStartTime, btnEndTime, btnDelete;
+    TextView btnSaveReminder, btnCancel;
 
     private EditText editTextMessage;
     private int startHour = -1, startMinute =-1;
@@ -92,7 +95,27 @@ public class NotificationsDialog extends DialogFragment {
             //Set default text in dialog for new alarm to add
             clearUiFields();
         }
+
         return view;
+    }
+
+    @Override
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+
+        // Make the delete button visible and functional only when editing an alarm
+        if (alarmIdToEdit != null) {
+            btnDelete.setVisibility(View.VISIBLE);
+            btnDelete.setOnClickListener(v -> {
+                FirebaseUser currentUser = auth.getCurrentUser();
+                if (currentUser != null) {
+                    // Directly call the delete method without confirmation
+                    deleteSmartAlert(currentUser.getUid(), alarmIdToEdit);
+                }
+            });
+        } else {
+            btnDelete.setVisibility(View.GONE);
+        }
     }
 
     private void setFieldsValue() {
@@ -112,14 +135,15 @@ public class NotificationsDialog extends DialogFragment {
         btnEndTime = view.findViewById(R.id.btnEndTime);
         editTextMessage = view.findViewById(R.id.editTxt_Message);
         btnSaveReminder = view.findViewById(R.id.btnSaveReminder);
+        btnDelete = view.findViewById(R.id.btnDelete);
     }
 
     private void setupSpinners(){
         if (getContext() == null) {
             return;
         }
-        //frequency dropdown
-        String[] frequencies = {"Every 1 hour", "Every 2 hours", "Every 3 hours", "Every 4 hours"};
+        //frequency dropdown (for the sake of demo, we include the minutes)
+        String[] frequencies = {"Every 1 minute", "Every 2 minutes", "Every 3 minutes", "Every 4 minutes", "Every 1 hour", "Every 2 hours", "Every 3 hours", "Every 4 hours"};
         ArrayAdapter<String> frequencyAdapter = new ArrayAdapter<>(getContext(), android.R.layout.simple_spinner_item, frequencies);
         frequencyAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         spinnerFrequency.setAdapter(frequencyAdapter);
@@ -155,11 +179,26 @@ public class NotificationsDialog extends DialogFragment {
     private void saveSmartReminder(){
         if(getContext() == null ) return;
 
-        //Fetch values from UI
-        int frequencyHours = spinnerFrequency.getSelectedItemPosition()+1;
+        //Fetch Frequency
+        //Determines if user chose hours or minutes
+        String selectedFrequencyText = spinnerFrequency.getSelectedItem().toString();
+        long frequencyValue;
+        String frequencyUnit;
+
+        if(selectedFrequencyText.contains("minute")){
+            frequencyUnit = "minutes";
+            frequencyValue = Long.parseLong(selectedFrequencyText.replaceAll("[^0-9]", ""));
+        } else {
+            frequencyUnit ="hours";
+            frequencyValue = Long.parseLong(selectedFrequencyText.replaceAll("[^0-9]", ""));
+
+        }
+
+        //Fetch Uv and message
         int uvThreshold = (int) spinnerUvThreshold.getSelectedItem();
         String customMessage = editTextMessage.getText().toString();
 
+        //Validate start/end hour
         if(startHour == -1 || endHour == -1){
             Toast.makeText(getContext(), "Please select start and end times", Toast.LENGTH_SHORT).show();
             return;
@@ -171,7 +210,7 @@ public class NotificationsDialog extends DialogFragment {
 
         if (isValidStartEndTime(endTimeInMinutes, startTimeInMinutes)) return;
 
-        // Get current user
+        //Get current user
         FirebaseUser currentUser = auth.getCurrentUser();
         if(currentUser == null) {
             Toast.makeText(getContext(), "User not logged in", Toast.LENGTH_SHORT).show();
@@ -180,11 +219,23 @@ public class NotificationsDialog extends DialogFragment {
         String userId = currentUser.getUid();
 
         //Save settings to a Firestore document
+        Map<String, Object> reminderSettings = saveSettingsFirestore(uvThreshold, startTimeInMinutes, endTimeInMinutes, frequencyValue, frequencyUnit, customMessage);
+
+        if (alarmIdToEdit != null ){
+            editReminder(userId, reminderSettings);
+        } else {
+            createReminder(userId, reminderSettings);
+        }
+    }
+
+    @NonNull
+    private static Map<String, Object> saveSettingsFirestore(int uvThreshold, int startTimeInMinutes, int endTimeInMinutes, long frequencyValue, String frequencyUnit, String customMessage) {
         Map<String, Object> reminderSettings = new HashMap<>();
         reminderSettings.put("uvThreshold", uvThreshold);
         reminderSettings.put("startTimeInMinutes", startTimeInMinutes);
         reminderSettings.put("endTimeInMinutes", endTimeInMinutes);
-        reminderSettings.put("frequencyHours", frequencyHours);
+        reminderSettings.put("frequencyValue", frequencyValue);
+        reminderSettings.put("frequencyUnit", frequencyUnit);
         reminderSettings.put("customMessage", customMessage);
         reminderSettings.put("last_notification_timestamp", 0L);
         reminderSettings.put("enabled", true);
@@ -194,6 +245,7 @@ public class NotificationsDialog extends DialogFragment {
         } else {
             createReminder(userId, reminderSettings);
         }
+        return reminderSettings;
     }
     private void storeFrequencyForCountdown(String userId, int frequencyHours) {
         Map<String, Object> frequencyData = new HashMap<>();
@@ -215,34 +267,24 @@ public class NotificationsDialog extends DialogFragment {
                 });
     }
     private void createReminder(String userId, Map<String, Object> reminderSettings) {
-
-        //DebuG
-        Log.d("FirestoreDebug", "=== Creating New Alarm ===");
-        Log.d("FirestoreDebug", "UV Threshold: " + reminderSettings.get("uvThreshold"));
-        Log.d("FirestoreDebug", "Start Time: " + reminderSettings.get("startTimeInMinutes"));
-        Log.d("FirestoreDebug", "Last Notification Timestamp: " + reminderSettings.get("last_notification_timestamp"));
-        Log.d("FirestoreDebug", "Timestamp Type: " + (reminderSettings.get("last_notification_timestamp") != null ?  reminderSettings.get("last_notification_timestamp").getClass().getSimpleName() : "null"));
-
                 db.collection("users").document(userId).collection("settings")
                 .add(reminderSettings)
                 .addOnSuccessListener(documentReference -> {
                     Log.d("Firestore", "New document saved wit ID: " + documentReference);
-                    //Schedule background worker
-                    scheduleWorker();
-                    scheduleImmediateWorker();
 
-                    triggerImmediateUvCheck();
 
-                    //Send a sucessful message
+                    //Send a successful message
                     if (getContext() != null) {
                         Toast.makeText(getContext(), "Smart Alert Saved", Toast.LENGTH_SHORT).show();
                     }
 
                     if (isAdded() && getParentFragmentManager() != null) {
                         Bundle result = new Bundle();
-                        result.putBoolean("isNewAlarm", true);
-                        getParentFragmentManager().setFragmentResult("alarmSaved", result);
+                        result.putBoolean("refreshList", true);
+                        getParentFragmentManager().setFragmentResult("alarmAction", result);
                     }
+
+                    triggerImmediateConditionCheck(alarmIdToEdit,reminderSettings);
 
                     dismiss();
                 })
@@ -264,10 +306,9 @@ public class NotificationsDialog extends DialogFragment {
                 .set(reminderSettings)
                 .addOnSuccessListener(documentReference -> {
                     Log.d("Firestore", "Document with ID " + alarmIdToEdit + " successfully updated: ");
-                    //Schedule background worker
-                    scheduleWorker();
-                    scheduleImmediateWorker();
 
+
+                    triggerImmediateConditionCheck(alarmIdToEdit,reminderSettings);
                     //Send a successful message
                     if (getContext() != null) {
                         Toast.makeText(getContext(), "Smart Alert Saved", Toast.LENGTH_SHORT).show();
@@ -275,8 +316,8 @@ public class NotificationsDialog extends DialogFragment {
 
                     if (isAdded() && getParentFragmentManager() != null) {
                         Bundle result = new Bundle();
-                        result.putBoolean("isNewAlarm", true);
-                        getParentFragmentManager().setFragmentResult("alarmSaved", result);
+                        result.putBoolean("refreshList", true);
+                        getParentFragmentManager().setFragmentResult("alarmAction", result);
                     }
 
                     dismiss();
@@ -302,22 +343,6 @@ public class NotificationsDialog extends DialogFragment {
         return false;
     }
 
-    private void scheduleWorker(){
-        if(getContext() == null) return;
-        PeriodicWorkRequest uvCheckWorkRequest = new PeriodicWorkRequest.Builder(UvCheckWorker.class, 15, TimeUnit.MINUTES).build();
-        WorkManager.getInstance(requireContext()).enqueueUniquePeriodicWork(
-                "UvCheckWorker",
-                ExistingPeriodicWorkPolicy.KEEP, uvCheckWorkRequest
-        );
-    }
-
-    private void scheduleImmediateWorker() {
-        if (getContext() == null) return;
-        OneTimeWorkRequest oneTimeWorkRequest = new OneTimeWorkRequest.Builder(UvCheckWorker.class).build();
-        WorkManager.getInstance(requireContext()).enqueue(oneTimeWorkRequest);
-    }
-
-    //To test what happens if you enable after disable
     private void disableSmartReminder() {
         if(getContext() == null) return;
         FirebaseUser currentUser = auth.getCurrentUser();
@@ -349,7 +374,8 @@ public class NotificationsDialog extends DialogFragment {
                         // Fetch saved settings
                         long startTimeInMinutes = documentSnapshot.contains("startTimeInMinutes") ? documentSnapshot.getLong("startTimeInMinutes") : 0L;
                         long endTimeInMinutes = documentSnapshot.contains("endTimeInMinutes") ? documentSnapshot.getLong("endTimeInMinutes") : 0L;
-                        long frequencyHours = documentSnapshot.contains("frequencyHours") ? documentSnapshot.getLong("frequencyHours") : 1L; // Default to 1 hour
+                        long frequencyValue = documentSnapshot.contains("frequencyValue") ? documentSnapshot.getLong("frequencyValue") : 1L;
+                        String frequencyUnit = documentSnapshot.contains("frequencyUnit") ? documentSnapshot.getString("frequencyUnit") : "minutes";
                         long uvThreshold = documentSnapshot.contains("uvThreshold") ? documentSnapshot.getLong("uvThreshold") : 3L; // Default to 3
                         String customMessage = documentSnapshot.getString("customMessage");
 
@@ -358,7 +384,7 @@ public class NotificationsDialog extends DialogFragment {
                 })
                 .addOnFailureListener(e -> {
                     //Handle failure
-                    Toast.makeText(getContext(), "Failed to laord alarm settings", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(getContext(), "Failed to load alarm settings", Toast.LENGTH_SHORT).show();
                     dismiss();
                     });
 }
@@ -377,15 +403,6 @@ public class NotificationsDialog extends DialogFragment {
         }
         loadFrequencyHoursField(documentSnapshot);
         loadUvThresholdSpinner(documentSnapshot);
-    }
-
-    private void loadFrequencyHoursField(DocumentSnapshot documentSnapshot) {
-        if (documentSnapshot.contains("frequencyHours")) {
-            int freqPos = documentSnapshot.getLong("frequencyHours").intValue() - 1;
-            if (freqPos >= 0 && freqPos < spinnerFrequency.getCount()) {
-                spinnerFrequency.setSelection(freqPos);
-            }
-        }
     }
 
     private void loadUvThresholdSpinner(DocumentSnapshot documentSnapshot) {
@@ -416,17 +433,74 @@ public class NotificationsDialog extends DialogFragment {
         spinnerUvThreshold.setSelection(0);
     }
 
-    //For testing
-    private void triggerImmediateUvCheck() {
+    private void loadFrequencyHoursField (DocumentSnapshot documentSnapshot){
+        if(!documentSnapshot.contains("frequencyValue") || !documentSnapshot.contains("frequencyUnit")){
+            //Select default selection if data is missing
+            spinnerFrequency.setSelection(0);
+            return;
+        }
+
+        long frequencyValue = documentSnapshot.getLong("frequencyValue");
+        String frequencyUnit = documentSnapshot.getString("frequencyUnit");
+
+        //Determine if unit is hours or hour, minute or minutes
+        String unitLabel = (frequencyValue >1 || "hours".equals(frequencyUnit) ? frequencyUnit :frequencyUnit.substring(0, frequencyUnit.length() - 1));
+
+        //String format used for adapter
+        String targetString = String.format("Every %d %s", frequencyValue, unitLabel);
+
+        //If singular value, change string
+        if ( frequencyValue == 1){
+            if(frequencyUnit.equals("minutes")) {
+                targetString = String.format("Every %d minute", frequencyValue);
+            }
+        } else if (frequencyUnit.equals("hours")){
+                targetString = String.format("Every %d hour", frequencyValue);
+            }
+
+         // Store spinner string into adapter using the format defined by targetString
+            ArrayAdapter<String> adapter = (ArrayAdapter<String>) spinnerFrequency.getAdapter();
+            int position = adapter.getPosition(targetString);
+
+            if (position >= 0) {
+                spinnerFrequency.setSelection(position);
+            } else {
+                // safely default to the first option.
+                spinnerFrequency.setSelection(0);
+            }
+        }
+
+    // Deletes the document from Firestore and refreshes the UI
+    private void deleteSmartAlert(String userId, String alarmId) {
+       FirebaseFirestore db = FirebaseFirestore.getInstance();
+       db.collection("users").document(userId).collection("settings").document(alarmId)
+               .delete()
+               .addOnSuccessListener( aVoid -> {
+                   if (getContext()!= null){
+                       Toast.makeText(getContext(), "Smart Reminder Deleted", Toast.LENGTH_SHORT).show();
+                       Bundle result = new Bundle();
+                       result.putBoolean("refreshList", true);
+                       getParentFragmentManager().setFragmentResult("alarmAction", result);
+                       dismiss();
+                   }
+               })
+               .addOnFailureListener( e-> {
+                   if (getContext()!= null){
+                       Toast.makeText(getContext(), "Failed to delete notification.", Toast.LENGTH_SHORT).show();
+                   }
+               });
+    }
+
+    private void triggerImmediateConditionCheck(String alarmId, Map<String, Object> alarmSettings) {
         if (getContext() == null) return;
 
-        // Schedule an immediate worker to check conditions right after saving
-        OneTimeWorkRequest immediateCheckRequest = new OneTimeWorkRequest.Builder(UvCheckWorker.class)
-                .setInitialDelay(2, TimeUnit.SECONDS) // Small delay to ensure data is saved
-                .build();
-        WorkManager.getInstance(requireContext()).enqueue(immediateCheckRequest);
+        Log.d("NotificationsDialog", "Triggering immediate condition check for alarm: " + alarmId);
 
-        Log.d("NotificationsDialog", "Scheduled immediate UV condition check");
+        // Use AlarmReceiver to trigger an immediate check
+        Intent alarmIntent = new Intent(getContext(), AlarmReceiver.class);
+        alarmIntent.setAction("com.example.uvdex.SMART_REMINDER_CHECK");
+        alarmIntent.putExtra("alarmId", alarmId);
+        getContext().sendBroadcast(alarmIntent);
     }
 
 }

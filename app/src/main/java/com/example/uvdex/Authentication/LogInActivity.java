@@ -8,12 +8,14 @@ import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.example.uvdex.MainActivity;
 import com.example.uvdex.R;
+import com.example.uvdex.SmartReminders.UVMonitoringService;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 
@@ -67,6 +69,7 @@ public class LogInActivity extends AppCompatActivity{
         FirebaseUser currentUser = mAuth.getCurrentUser();
         if(currentUser != null){
             //user already logged in, so redirect to the homepage
+            startUvMonitoringService();
             Intent intent = new Intent(LogInActivity.this, MainActivity.class);
             startActivity(intent);
             finish();
@@ -115,6 +118,7 @@ public class LogInActivity extends AppCompatActivity{
                                 .setValue(uid)
                                 .addOnFailureListener(e ->
                                         android.util.Log.w("Login", "Failed to set targetUid: " + e.getMessage()));
+                        startUvMonitoringService();
                         // Navigate to main activity
                         Intent intent = new Intent(LogInActivity.this, MainActivity.class);
                         intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK | Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -126,6 +130,11 @@ public class LogInActivity extends AppCompatActivity{
                                 Toast.LENGTH_SHORT).show();
                     }
                 });
+
+    }
+    private void startUvMonitoringService() {
+        Intent serviceIntent = new Intent(this, UVMonitoringService.class);
+        ContextCompat.startForegroundService(this, serviceIntent);
     }
 }
 

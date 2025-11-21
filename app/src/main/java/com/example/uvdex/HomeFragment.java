@@ -23,7 +23,6 @@ import androidx.work.OneTimeWorkRequest;
 import androidx.work.WorkManager;
 
 import com.example.uvdex.Authentication.LogInActivity;
-import com.example.uvdex.SmartReminders.UvCheckWorker;
 import com.google.android.material.button.MaterialButton;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
@@ -68,6 +67,9 @@ public class HomeFragment extends Fragment {
 
     private TextView levelText, pointsText;
 
+    public static final String ACTION_UV_UPDATE = "com.example.uvdex.UV_UPDATE";
+    public static final String EXTRA_UV_VALUE = "extra_uv_value";
+
     public HomeFragment() {
         // Required empty public constructor
     }
@@ -86,6 +88,9 @@ public class HomeFragment extends Fragment {
         loadLastApplicationTime();
         loadFrequencySetting();
         loadUserLevel();
+
+
+
         uvRepo = new UvRepository();
         uvRepo.start(new UvRepository.UvCallback() {
             @Override
@@ -99,8 +104,14 @@ public class HomeFragment extends Fragment {
                 uvIndexValue.setText(String.format(java.util.Locale.US, "%.1f", uvi));
                 updateRiskLevel(uvi);
 
-                //test fix notif
-                triggerNotificationCheck(uvi);
+                //Broadcast the new UV value system-wide
+                if (getContext() != null) {
+                    Intent intent = new Intent(ACTION_UV_UPDATE);
+                    intent.putExtra(EXTRA_UV_VALUE, uvi);
+                    getContext().sendBroadcast(intent);
+                    Log.d("HomeFragment", "Broadcast sent with UV value: " + uvi);
+                }
+
             }
             @Override
             public void onError(@NonNull DatabaseError e) {
@@ -634,8 +645,6 @@ public class HomeFragment extends Fragment {
             }
         });
     }
-
-
     private String formatTimestampToTime(long timestamp) {
         SimpleDateFormat sdf = new SimpleDateFormat("hh:mm a", Locale.getDefault());
         return sdf.format(new Date(timestamp));
