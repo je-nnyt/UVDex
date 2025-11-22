@@ -1,10 +1,11 @@
 package com.example.uvdex.SmartReminders;
 
-import android.app.AlarmManager; // <-- NEW
+import android.annotation.SuppressLint;
+import android.app.AlarmManager;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
-import android.app.PendingIntent; // <-- NEW
+import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
@@ -26,6 +27,7 @@ import com.google.firebase.firestore.FirebaseFirestore;
 import java.util.Calendar;
 import java.util.concurrent.TimeUnit;
 
+// Coordinate all monitoring and scheduling of notifications
 public class UVMonitoringService extends Service {
     private static final String TAG = "UVMonitoringService";
     private static final int NOTIFICATION_ID = 123;
@@ -36,8 +38,6 @@ public class UVMonitoringService extends Service {
     private UvRepository uvRepository;
     private FirebaseFirestore db;
     private FirebaseAuth mAuth;
-
-    // Handler variables removed
 
     @Override
     public void onCreate() {
@@ -50,23 +50,41 @@ public class UVMonitoringService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        // 1. Always call startForeground immediately for ongoing monitoring
+        Log.d(TAG, "Service starting with intent: " + (intent != null ? intent.getAction() : "null"));
+
+        // Always call startForeground immediately
         startForeground(NOTIFICATION_ID, createNotification());
 
-        if (intent != null && "com.example.uvdex.ACTION_CHECK_ALARM".equals(intent.getAction())) {
-            String alarmId = intent.getStringExtra("alarmId");
-            scheduleAlarmFetchAndCheck(alarmId, true);
+        // Check if we have required permissions before doing anything
+        if (!hasRequiredPermissions()) {
+            Log.w(TAG, "Missing required permissions, stopping service");
+            stopSelf();
+            return START_NOT_STICKY;
+        }
 
-            if(alarmId != null || alarmId.isEmpty()){
-                stopSelfResult(startId);
-                return START_NOT_STICKY;
+        if (intent != null) {
+            String action = intent.getAction();
+            Log.d(TAG, "Intent action: " + action);
+
+            if ("com.example.uvdex.ACTION_CHECK_ALARM".equals(action)) {
+                String alarmId = intent.getStringExtra("alarmId");
+                if (alarmId != null && !alarmId.isEmpty()) {
+                    Log.d(TAG, "Processing alarm check for: " + alarmId);
+                    validateAlarmUserPermission(alarmId);
+                } else {
+                    Log.w(TAG, "Invalid alarmId received: " + alarmId);
+                }
+            } else {
+                // Initial service start
+                Log.d(TAG, "Starting initial UV monitoring");
+                startRealTimeUvMonitoring();
+                runInitialAlarmCheck();
             }
-
-
         } else {
-            // Initial service startup (e.g., from LogInActivity or reboot)
-            startRealTimeUvMonitoring(); // Keep real-time listener active
-            runInitialAlarmCheck(); // Check all saved alarms to schedule the first one
+            // No intent provided, start normal monitoring
+            Log.d(TAG, "No intent provided, starting normal monitoring");
+            startRealTimeUvMonitoring();
+            runInitialAlarmCheck();
         }
 
         return START_STICKY;
@@ -77,13 +95,41 @@ public class UVMonitoringService extends Service {
         return null;
     }
 
+    // Check if the app has required permissions
+    private boolean hasRequiredPermissions() {
+        // Check exact alarm permission
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            try {
+                AlarmManager alarmManager = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
+                if (alarmManager != null && !alarmManager.canScheduleExactAlarms()) {
+                    Log.w(TAG, "Missing SCHEDULE_EXACT_ALARM permission");
+                    return false;
+                }
+            } catch (Exception e) {
+                Log.e(TAG, "Error checking exact alarm permission: " + e.getMessage());
+                return false;
+            }
+        }
+
+        // Check notification permission for Android 13+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (getApplicationContext().checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                Log.w(TAG, "Missing POST_NOTIFICATIONS permission");
+                return false;
+            }
+        }
+
+        //all permissions are granted
+        return true;
+    }
+
+    //Start continuous UV data monitoring from UVRepository
     private void startRealTimeUvMonitoring() {
         Log.d(TAG, "Starting real-time UV monitoring");
         uvRepository.start(new UvRepository.UvCallback() {
             public void onValue(Double uvi) {
                 if (uvi != null) {
                     storeLatestUV(uvi);
-                    // Check alarms immediately when real-time data comes in
                     dataReceivedAndCheckAlarms(uvi);
                 }
             }
@@ -94,7 +140,7 @@ public class UVMonitoringService extends Service {
         });
     }
 
-    // Runs a check for all existing alarms during initial startup.
+    //check all existing alarms when service starts
     private void runInitialAlarmCheck() {
         FirebaseUser currentUser = mAuth.getCurrentUser();
         if (currentUser == null) return;
@@ -104,56 +150,77 @@ public class UVMonitoringService extends Service {
         db.collection("users").document(userId).collection("settings").get()
                 .addOnSuccessListener(settingsQuery -> {
                     for (DocumentSnapshot alarmDoc : settingsQuery.getDocuments()) {
-                        // isScheduledCheck=false, meaning it's the initial check logic
-                        scheduleAlarmFetchAndCheck(alarmDoc.getId(), false);
+                        validateAlarmUserPermission(alarmDoc.getId());
                     }
                 });
     }
 
-    /**
-     * Schedules the next UV fetch and check for a single alarm ID.
-     */
-    public void scheduleAlarmFetchAndCheck(String alarmId, boolean isScheduledCheck) {
-
-        if (alarmId == null || alarmId.isEmpty()) {
+    //Validate the alarmID, permissions, User before using it
+    public void validateAlarmUserPermission(String alarmId) {
+        if (alarmId == null) {
+            Log.w(TAG, "Cannot schedule alarm check - alarmId is null");
             return;
         }
+
+        if (alarmId.isEmpty()) {
+            Log.w(TAG, "Cannot schedule alarm check - alarmId is empty");
+            return;
+        }
+
+        // Double-check permissions
+        if (!hasRequiredPermissions()) {
+            Log.w(TAG, "Cannot schedule alarm check - missing permissions");
+            return;
+        }
+
         FirebaseUser currentUser = mAuth.getCurrentUser();
-        if (currentUser == null) return;
+        if (currentUser == null) {
+            Log.w(TAG, "Cannot schedule alarm check - user not logged in");
+            return;
+        }
 
         String userId = currentUser.getUid();
 
         db.collection("users").document(userId).collection("settings").document(alarmId).get()
                 .addOnSuccessListener(alarmDoc -> {
-                    if (!alarmDoc.exists() || !Boolean.TRUE.equals(alarmDoc.getBoolean("enabled"))) {
+                    if (!alarmDoc.exists()) {
+                        Log.w(TAG, "Alarm document does not exist: " + alarmId);
                         cancelAlarmSchedule(alarmId);
                         return;
                     }
 
-                    // --- 1. Fetch fresh data from the repository (single-shot read) ---
+                    // Check if alarm is enabled
+                    Boolean isEnabled = alarmDoc.getBoolean("enabled");
+                    if (!Boolean.TRUE.equals(isEnabled)) {
+                        Log.d(TAG, "Alarm is disabled: " + alarmId);
+                        cancelAlarmSchedule(alarmId);
+                        return;
+                    }
+
+                    // Fetch latest UV value
                     uvRepository.refreshData(new UvRepository.UvCallback() {
                         @Override
                         public void onValue(Double uvi) {
                             if (uvi != null) {
                                 storeLatestUV(uvi);
-
-                                // --- 2. Process logic using fresh data ---
-                                boolean notificationSent = checkSingleAlarm(alarmDoc, uvi);
-
-                                // --- 3. Schedule the next trigger point ---
+                                boolean notificationSent = canSendNotification(alarmDoc, uvi);
                                 scheduleNextAlarm(alarmDoc, System.currentTimeMillis());
                             }
                         }
+
+                        //Even if UV fetch fails, schedule next alarm check
                         @Override
                         public void onError(@NonNull DatabaseError e) {
                             Log.e(TAG, "Scheduled UV fetch failed for " + alarmId + ": " + e.getMessage());
                             scheduleNextAlarm(alarmDoc, System.currentTimeMillis());
                         }
                     });
+                })
+                .addOnFailureListener(e -> {
+                    Log.e(TAG, "Failed to fetch alarm document: " + alarmId, e);
                 });
     }
 
-    // Used when data arrives via the continuous real-time listener.
     private void dataReceivedAndCheckAlarms(double uvi) {
         FirebaseUser currentUser = mAuth.getCurrentUser();
         if (currentUser == null) return;
@@ -163,19 +230,22 @@ public class UVMonitoringService extends Service {
         db.collection("users").document(userId).collection("settings").get()
                 .addOnSuccessListener(settingsQuery -> {
                     for (DocumentSnapshot alarmDoc : settingsQuery.getDocuments()) {
-                        // Check conditions and send notification if required.
-                        checkSingleAlarm(alarmDoc, uvi);
-                        // Also ensure the next periodic check is scheduled immediately after any successful check.
+                        canSendNotification(alarmDoc, uvi);
                         scheduleNextAlarm(alarmDoc, System.currentTimeMillis());
                     }
                 });
     }
 
-
-    /**
-     * Schedules the next AlarmManager event based on the alarm's frequency.
-     */
+    // Schedules the next alarm based on the last timestamp
+    @SuppressLint("ScheduleExactAlarm")
     private void scheduleNextAlarm(DocumentSnapshot alarmDoc, long lastTriggerTime) {
+        // First check if alarm is enabled
+        boolean isEnabled = Boolean.TRUE.equals(alarmDoc.getBoolean("enabled"));
+        if (!isEnabled) {
+            Log.d(TAG, "Alarm disabled, skipping scheduling");
+            return;
+        }
+
         String alarmId = alarmDoc.getId();
         long freqValue = alarmDoc.contains("frequencyValue") ? alarmDoc.getLong("frequencyValue") : 1L;
         String freqUnit = alarmDoc.getString("frequencyUnit");
@@ -199,12 +269,56 @@ public class UVMonitoringService extends Service {
 
         AlarmManager alarmManager = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
         if (alarmManager != null) {
-            alarmManager.setExactAndAllowWhileIdle(
-                    AlarmManager.RTC_WAKEUP,
-                    triggerAtMillis,
-                    pendingIntent
-            );
-            Log.d(TAG, "Scheduled next check for alarm " + alarmId + " at: " + new java.util.Date(triggerAtMillis));
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    // Check permission again before scheduling exact alarm
+                    if (alarmManager.canScheduleExactAlarms()) {
+                        alarmManager.setExactAndAllowWhileIdle(
+                                AlarmManager.RTC_WAKEUP,
+                                triggerAtMillis,
+                                pendingIntent
+                        );
+                        Log.d(TAG, "Scheduled exact alarm for " + alarmId);
+                    } else {
+                        // Fallback to inexact
+                        scheduleInexactAlarm(alarmManager, triggerAtMillis, pendingIntent);
+                    }
+                } else {
+                    // Android 11 and below, no special permission needed
+                    alarmManager.setExactAndAllowWhileIdle(
+                            AlarmManager.RTC_WAKEUP,
+                            triggerAtMillis,
+                            pendingIntent
+                    );
+                    Log.d(TAG, "Scheduled exact alarm for " + alarmId);
+                }
+            } catch (SecurityException e) {
+                Log.e(TAG, "SecurityException scheduling alarm, using inexact: " + e.getMessage());
+                scheduleInexactAlarm(alarmManager, triggerAtMillis, pendingIntent);
+            } catch (Exception e) {
+                Log.e(TAG, "Error scheduling alarm: " + e.getMessage());
+            }
+        }
+    }
+
+    private void scheduleInexactAlarm(AlarmManager alarmManager, long triggerAtMillis, PendingIntent pendingIntent) {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                alarmManager.setAndAllowWhileIdle(
+                        AlarmManager.RTC_WAKEUP,
+                        triggerAtMillis,
+                        pendingIntent
+                );
+            } else {
+                alarmManager.set(
+                        AlarmManager.RTC_WAKEUP,
+                        triggerAtMillis,
+                        pendingIntent
+                );
+            }
+            Log.d(TAG, "Scheduled inexact alarm as fallback");
+        } catch (Exception e) {
+            Log.e(TAG, "Failed to schedule inexact alarm: " + e.getMessage());
         }
     }
 
@@ -224,11 +338,8 @@ public class UVMonitoringService extends Service {
         }
     }
 
-    /**
-     * Checks all conditions for a single alarm and sends the notification.
-     * @return true if notification was sent, false otherwise.
-     */
-    private boolean checkSingleAlarm(DocumentSnapshot alarmDoc, double currentUV) {
+    //Checks all condition for a single alarm
+    private boolean canSendNotification(DocumentSnapshot alarmDoc, double currentUV) {
         Calendar cal = Calendar.getInstance();
         int currentTimeInMinutes = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE);
 
@@ -247,7 +358,7 @@ public class UVMonitoringService extends Service {
         if (startTimeInMinutes == -1 || endTimeInMinutes == -1) return false;
 
         // Check Time Range
-        boolean isInRange = ifStartEndHour(startTimeInMinutes, endTimeInMinutes, currentTimeInMinutes);
+        boolean isInRange = isValidStartEndHour(startTimeInMinutes, endTimeInMinutes, currentTimeInMinutes);
         if (!isInRange) return false;
 
         //Check UV Threshold
@@ -272,7 +383,7 @@ public class UVMonitoringService extends Service {
         return true;
     }
 
-    private boolean ifStartEndHour(long startTime, long endTime, int current) {
+    private boolean isValidStartEndHour(long startTime, long endTime, int current) {
         if (startTime <= endTime) {
             return current >= startTime && current <= endTime;
         } else {
@@ -331,6 +442,6 @@ public class UVMonitoringService extends Service {
         if (uvRepository != null) {
             uvRepository.stop();
         }
-        // AlarmManager is independent and requires explicit cancellation via cancelAlarmSchedule(id) when an alarm is deleted/disabled.
+        Log.d(TAG, "UV Monitoring Service destroyed");
     }
 }

@@ -1,24 +1,18 @@
 package com.example.uvdex.SmartReminders;
 
-import android.Manifest;
 import android.content.Intent;
-import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.activity.result.ActivityResultLauncher;
-import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
-import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentResultListener;
 
@@ -32,9 +26,8 @@ import com.google.firebase.firestore.FirebaseFirestore;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
-import java.util.concurrent.TimeUnit;
 
-// This class is the main screen for the notifications, displays all current notifications
+// Display and manage the single alarm UI
 public class NotificationsFragment extends Fragment {
 
     private LinearLayout alarmsContainer;
@@ -42,15 +35,15 @@ public class NotificationsFragment extends Fragment {
     private FloatingActionButton fabAddAlarm;
 
     //ALlows user to enable notifications
-    private final ActivityResultLauncher<String> requestPermissionLauncher =
-            registerForActivityResult(new ActivityResultContracts.RequestPermission(), isGranted -> {
-                if (isGranted) {
-                    //show notifications
-                    Toast.makeText(getContext(), "Notifications enabled", Toast.LENGTH_SHORT).show();
-                } else {
-                    Toast.makeText(getContext(), "Notifications disabled. You will not receive smart reminders", Toast.LENGTH_SHORT).show();
-                }
-            });
+//    private final ActivityResultLauncher<String> requestPermissionLauncher =
+//            registerForActivityResult(new ActivityResultContracts.RequestPermission(), isGranted -> {
+//                if (isGranted) {
+//                    //show notifications
+//                    Toast.makeText(getContext(), "Notifications enabled", Toast.LENGTH_SHORT).show();
+//                } else {
+//                    Toast.makeText(getContext(), "Notifications disabled. You will not receive smart reminders", Toast.LENGTH_SHORT).show();
+//                }
+//            });
 
     @Override
     public void onResume() {
@@ -85,17 +78,10 @@ public class NotificationsFragment extends Fragment {
             public void onFragmentResult(@NonNull String requestKey, @NonNull Bundle result) {
                 if (result.getBoolean("refreshList")) {
                     //refresh the list
-                    loadAndDisplaySmartAlert();
+                    loadExistingSmartAlert();
                 }
             }
         });
-
-        //Ask for permissions (runs on Android 13 +
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            if (ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-                requestPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
-            }
-        }
 
         //user clicks on the + button
         fabAddAlarm.setOnClickListener(v -> {
@@ -104,17 +90,19 @@ public class NotificationsFragment extends Fragment {
         });
 
         //Load any existing alerts when the screen first appears
-        loadAndDisplaySmartAlert();
+        loadExistingSmartAlert();
 
         return view;
     }
 
-    // Tells the screen to refresh its list of alerts
-    public void loadAndDisplaySmartAlert() {
+    //Fetches the single alarm from firestore and displays the alarm card or empty state
+    public void loadExistingSmartAlert() {
         if (!isAdded()) return; // Check if fragment is attached to an activity
 
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
         FirebaseFirestore db = FirebaseFirestore.getInstance();
+        String userId = user.getUid();
+
         // Clear the existing alarms
         alarmsContainer.removeAllViews();
         if (user == null) {
@@ -123,7 +111,6 @@ public class NotificationsFragment extends Fragment {
             return;
         }
 
-        String userId = user.getUid();
         db.collection("users").document(userId).collection("settings")
                 .get()
                 .addOnCompleteListener(task -> {
@@ -154,35 +141,10 @@ public class NotificationsFragment extends Fragment {
                                 Switch alarmSwitch = alertCard.findViewById(R.id.alarmSwitch);
 
                                 //Add a listener of the entire card for modification of settings
-                                alertCard.setOnClickListener(v -> {
-                                    NotificationsDialog dialog = NotificationsDialog.newInstance(alarmId);
-                                    dialog.show(getParentFragmentManager(), "EditAlarmDialog");
-
-                                });
+                                editListener(alertCard, alarmId);
 
                                 //Add a listener for the alarm switch
-                                alarmSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
-                                    Map<String, Object> updates = new HashMap<>();
-                                    updates.put("enabled", isChecked);
-
-                                    if (!isChecked) {
-                                        updates.put("last_notification_timestamp", 0L);
-                                    }
-                                    db.collection("users").document(userId).collection("settings").document(alarmId)
-                                            .update(updates)
-                                            .addOnSuccessListener(aVoid -> {
-                                                Log.d("Firestore", "Alarm" + alarmId + "enabled status updated to " + isChecked);
-
-                                            })
-                                            .addOnFailureListener(e -> {
-                                                //update fails
-                                                Log.e("Firestore", "Failed to update alarm " + alarmId, e);
-                                                buttonView.setChecked(!isChecked);
-                                                if (getContext() != null) {
-                                                    Toast.makeText(getContext(), "Failed to update setting.", Toast.LENGTH_SHORT).show();
-                                                }
-                                            });
-                                });
+                                switchListener(alarmSwitch, db, userId, alarmId);
 
                                 //Fetch data from document
                                 long startTimeInMinutes = document.contains("startTimeInMinutes") ? document.getLong("startTimeInMinutes") : 0L;
@@ -211,6 +173,39 @@ public class NotificationsFragment extends Fragment {
                         Toast.makeText(getContext(), "Failed to load alert", Toast.LENGTH_SHORT).show();
                     }
                 });
+    }
+
+    private void editListener(View alertCard, String alarmId) {
+        alertCard.setOnClickListener(v -> {
+            NotificationsDialog dialog = NotificationsDialog.newInstance(alarmId);
+            dialog.show(getParentFragmentManager(), "EditAlarmDialog");
+
+        });
+    }
+
+    private void switchListener(Switch alarmSwitch, FirebaseFirestore db, String userId, String alarmId) {
+        alarmSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            Map<String, Object> updates = new HashMap<>();
+            updates.put("enabled", isChecked);
+
+            if (!isChecked) {
+                updates.put("last_notification_timestamp", 0L);
+            }
+            db.collection("users").document(userId).collection("settings").document(alarmId)
+                    .update(updates)
+                    .addOnSuccessListener(aVoid -> {
+                        Log.d("Firestore", "Alarm" + alarmId + "enabled status updated to " + isChecked);
+
+                    })
+                    .addOnFailureListener(e -> {
+                        //update fails
+                        Log.e("Firestore", "Failed to update alarm " + alarmId, e);
+                        buttonView.setChecked(!isChecked);
+                        if (getContext() != null) {
+                            Toast.makeText(getContext(), "Failed to update setting.", Toast.LENGTH_SHORT).show();
+                        }
+                    });
+        });
     }
 
 }
