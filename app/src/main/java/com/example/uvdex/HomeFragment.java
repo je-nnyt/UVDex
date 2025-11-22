@@ -64,7 +64,7 @@ public class HomeFragment extends Fragment {
 
     private TextView lastAppliedText;
     private int currentFrequencyHours = 2;
-
+    private int currentFrequencyMinutes = 0;
     private TextView levelText, pointsText;
 
     public static final String ACTION_UV_UPDATE = "com.example.uvdex.UV_UPDATE";
@@ -221,21 +221,35 @@ public class HomeFragment extends Fragment {
                 .document("sunscreen_settings")
                 .get()
                 .addOnSuccessListener(documentSnapshot -> {
-                    if (documentSnapshot.exists() && documentSnapshot.contains("sunscreenFrequencyHours")) {
-                        currentFrequencyHours = documentSnapshot.getLong("sunscreenFrequencyHours").intValue();
-                        Log.d("FrequencyDebug", "Loaded frequency: " + currentFrequencyHours + " hours");
+                    if (documentSnapshot.exists()) {
+                        // Load both hour and minute frequencies
+                        if (documentSnapshot.contains("sunscreenFrequencyHours")) {
+                            currentFrequencyHours = documentSnapshot.getLong("sunscreenFrequencyHours").intValue();
+                        } else {
+                            currentFrequencyHours = 2; // Default fallback
+                        }
+
+                        if (documentSnapshot.contains("sunscreenFrequencyMinutes")) {
+                            currentFrequencyMinutes = documentSnapshot.getLong("sunscreenFrequencyMinutes").intValue();
+                        } else {
+                            currentFrequencyMinutes = 0; // Default fallback
+                        }
+
+                        Log.d("FrequencyDebug", "Loaded frequency: " + currentFrequencyHours + " hours, " + currentFrequencyMinutes + " minutes");
 
                         // Update button state with new frequency
                         updateButtonState();
                     } else {
                         // Use default frequency
                         currentFrequencyHours = 2;
+                        currentFrequencyMinutes = 0;
                         Log.d("FrequencyDebug", "Using default frequency: " + currentFrequencyHours + " hours");
                     }
                 })
                 .addOnFailureListener(e -> {
                     Log.e("FrequencyDebug", "Error loading frequency: " + e.getMessage());
                     currentFrequencyHours = 2; // Default fallback
+                    currentFrequencyMinutes = 0;
                 });
     }
 
@@ -254,12 +268,12 @@ public class HomeFragment extends Fragment {
 
                     Log.d("SunscreenDebug", "Last application time: " + lastApplicationTime);
                     Log.d("SunscreenDebug", "Application count: " + applicationCount);
-                    Log.d("FrequencyDebug", "Current frequency: " + currentFrequencyHours + " hours");
+                    Log.d("FrequencyDebug", "Current frequency: " + getFrequencyDisplayText());
 
                     if (lastApplicationTime != null) {
                         long currentTime = System.currentTimeMillis();
                         long timeDiff = currentTime - lastApplicationTime;
-                        long frequencyInMillis = currentFrequencyHours * 60 * 60 * 1000;
+                        long frequencyInMillis = getTotalFrequencyInMillis();
 
                         Log.d("SunscreenDebug", "Time difference: " + timeDiff + " ms");
                         Log.d("SunscreenDebug", "2 hours in ms: " + frequencyInMillis + " ms");
@@ -268,7 +282,7 @@ public class HomeFragment extends Fragment {
                             long remainingTime = frequencyInMillis - timeDiff;
                             startCountdownTimer(remainingTime);
                             Toast.makeText(getContext(),
-                                    "Please wait " + currentFrequencyHours + " hour(s) between applications",
+                                    "Please wait " + getFrequencyDisplayText() + " between applications",
                                     Toast.LENGTH_LONG).show();
                             return;
                         }
@@ -292,6 +306,23 @@ public class HomeFragment extends Fragment {
                 Toast.makeText(getContext(), "Error checking sunscreen data: " + databaseError.getMessage(), Toast.LENGTH_LONG).show();
             }
         });
+    }
+    private long getTotalFrequencyInMillis() {
+        long hoursInMillis = currentFrequencyHours * 60 * 60 * 1000L;
+        long minutesInMillis = currentFrequencyMinutes * 60 * 1000L;
+        return hoursInMillis + minutesInMillis;
+    }
+
+    private String getFrequencyDisplayText() {
+        if (currentFrequencyMinutes > 0 && currentFrequencyHours > 0) {
+            return currentFrequencyHours + " hour(s) " + currentFrequencyMinutes + " minute(s)";
+        } else if (currentFrequencyMinutes > 0) {
+            return currentFrequencyMinutes + " minute(s)";
+        } else if (currentFrequencyHours > 0) {
+            return currentFrequencyHours + " hour(s)";
+        }else{
+            return "2 hour(s)";
+        }
     }
     private void checkForActiveCountdown() {
         // Add null check for countdownRef
@@ -343,8 +374,7 @@ public class HomeFragment extends Fragment {
         statsRef.child(date).updateChildren(updateData)
                 .addOnSuccessListener(aVoid -> {
                     Toast.makeText(getContext(), "Sunscreen application recorded! (Total today: " + newCount + ")", Toast.LENGTH_SHORT).show();
-                    // Start the 3-hour countdown
-                    startCountdownTimer(currentFrequencyHours * 60 * 60 * 1000);
+                    startCountdownTimer(getTotalFrequencyInMillis());
                     loadLastApplicationTime();
 
                 })
@@ -363,7 +393,7 @@ public class HomeFragment extends Fragment {
                 .addOnSuccessListener(aVoid -> {
                     Toast.makeText(getContext(), "Sunscreen application recorded!", Toast.LENGTH_SHORT).show();
                     // Start the 3-hour countdown
-                    startCountdownTimer(currentFrequencyHours * 60 * 60 * 1000);
+                    startCountdownTimer(getTotalFrequencyInMillis());
                     loadLastApplicationTime();
 
                 })
@@ -463,7 +493,7 @@ public class HomeFragment extends Fragment {
         countdownTimer.setText(timeText);
 
         // Update button text to show it's disabled
-        sunscreenButton.setText(String.format("Apply again in %d hour(s)", currentFrequencyHours));
+        sunscreenButton.setText(String.format("Apply again in %s", getFrequencyDisplayText()));
     }
 
     private void updateButtonState() {
@@ -478,7 +508,7 @@ public class HomeFragment extends Fragment {
                     if (lastApplicationTime != null) {
                         long currentTime = System.currentTimeMillis();
                         long timeDiff = currentTime - lastApplicationTime;
-                        long frequencyInMillis = currentFrequencyHours * 60 * 60 * 1000;
+                        long frequencyInMillis = getTotalFrequencyInMillis();
 
                         if (timeDiff < frequencyInMillis ) {
                             // Start countdown with remaining time

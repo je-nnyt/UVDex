@@ -215,9 +215,8 @@ public class NotificationsDialog extends DialogFragment {
         Map<String, Object> reminderSettings = saveSettingsFirestore(uvThreshold, startTimeInMinutes, endTimeInMinutes, frequencyValue, frequencyUnit, customMessage);
 
         // **FIX 2: Logic to save frequency for the other feature (countdown) is moved here.**
-        if (frequencyUnit.equals("hours")) {
-            storeFrequencyForCountdown(userId, (int) frequencyValue);
-        }
+
+        storeFrequencyForCountdown(userId, (int) frequencyValue, frequencyUnit);
 
         if (alarmIdToEdit != null ){
             editReminder(userId, reminderSettings);
@@ -243,20 +242,26 @@ public class NotificationsDialog extends DialogFragment {
         return reminderSettings;
     }
 
-    private void storeFrequencyForCountdown(String userId, int frequencyHours) {
+    private void storeFrequencyForCountdown(String userId,int frequencyValue, String frequencyUnit) {
         Map<String, Object> frequencyData = new HashMap<>();
-        frequencyData.put("sunscreenFrequencyHours", frequencyHours);
+        if (frequencyUnit.equals("hours")) {
+            frequencyData.put("sunscreenFrequencyHours", frequencyValue);
+            frequencyData.put("sunscreenFrequencyMinutes", 0);
+        } else {
+            frequencyData.put("sunscreenFrequencyHours", 0);
+            frequencyData.put("sunscreenFrequencyMinutes", frequencyValue);
+        }
         frequencyData.put("lastUpdated", System.currentTimeMillis());
 
         Log.d("FrequencyDebug", "=== SAVING FREQUENCY TO FIRESTORE ===");
         Log.d("FrequencyDebug", "User ID: " + userId);
-        Log.d("FrequencyDebug", "Frequency: " + frequencyHours + " hours");
+        Log.d("FrequencyDebug", "Frequency: " + frequencyValue + " " + frequencyUnit);
 
         db.collection("users").document(userId).collection("user_preferences")
                 .document("sunscreen_settings")
                 .set(frequencyData)
                 .addOnSuccessListener(aVoid -> {
-                    Log.d("FrequencyDebug", "SUCCESS: Frequency saved for countdown: " + frequencyHours + " hours");
+                    Log.d("FrequencyDebug", "SUCCESS: Frequency saved for countdown: " + frequencyValue + " " + frequencyUnit);
                 })
                 .addOnFailureListener(e -> {
                     Log.e("FrequencyDebug", "FAILED to save frequency: " + e.getMessage());
