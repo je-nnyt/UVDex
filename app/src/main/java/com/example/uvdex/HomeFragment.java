@@ -4,6 +4,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
+
+import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
 
 
@@ -49,6 +51,7 @@ public class HomeFragment extends Fragment {
     private TextView welcomeText, nameText, uvIndexValue, riskLevel, recommendationsText, countdownTimer;
     private MaterialButton sunscreenButton;
     private Button logoutBtn;
+    private Button infoBtn;
     private FirebaseAuth mAuth;
 
     private FirebaseFirestore db;
@@ -86,6 +89,7 @@ public class HomeFragment extends Fragment {
         loadUserData();
         setupSunscreenButton();
         loadLastApplicationTime();
+        //setupInfoButton();
         loadFrequencySetting();
         loadUserLevel();
 
@@ -176,8 +180,27 @@ public class HomeFragment extends Fragment {
         levelText = view.findViewById(R.id.levelText);
         pointsText = view.findViewById(R.id.pointsText);
 
+        // Inflate the custom layout
+//        View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.dialog_info, null);
+//        builder.setView(dialogView);
+//
+//        // Create the dialog
+//        AlertDialog dialog = builder.create();
+//
+//        // Set OK button behavior
+//        MaterialButton okButton = dialogView.findViewById(R.id.ok_button);
+//
+//        okButton.setOnClickListener(v -> {
+//            dialog.dismiss();
+//        });
+//
+//        // Show the dialog
+//        dialog.show();
+//
+//        if (dialog.getWindow() != null) {
+//            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+//        }
     }
-
     private void setupFirebase() {
         try {
             db = FirebaseFirestore.getInstance();
@@ -675,6 +698,8 @@ public class HomeFragment extends Fragment {
             }
         });
     }
+
+
     private String formatTimestampToTime(long timestamp) {
         SimpleDateFormat sdf = new SimpleDateFormat("hh:mm a", Locale.getDefault());
         return sdf.format(new Date(timestamp));
