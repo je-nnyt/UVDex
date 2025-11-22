@@ -89,7 +89,7 @@ public class HomeFragment extends Fragment {
         loadUserData();
         setupSunscreenButton();
         loadLastApplicationTime();
-        //setupInfoButton();
+        setupInfoButton();
         loadFrequencySetting();
         loadUserLevel();
 
@@ -179,7 +179,7 @@ public class HomeFragment extends Fragment {
         lastAppliedText = view.findViewById(R.id.lastAppliedText);
         levelText = view.findViewById(R.id.levelText);
         pointsText = view.findViewById(R.id.pointsText);
-
+        infoBtn = view.findViewById(R.id.infopage);
         // Inflate the custom layout
 //        View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.dialog_info, null);
 //        builder.setView(dialogView);
@@ -200,6 +200,35 @@ public class HomeFragment extends Fragment {
 //        if (dialog.getWindow() != null) {
 //            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
 //        }
+    }
+    private void setupInfoButton() {
+        infoBtn.setOnClickListener(v -> {
+            showInfoDialog();
+        });
+    }
+    private void showInfoDialog() {
+        AlertDialog.Builder builder = new AlertDialog.Builder(getContext());
+
+        // Inflate the custom layout
+        View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.dialog_info, null);
+        builder.setView(dialogView);
+
+        // Create the dialog
+        AlertDialog dialog = builder.create();
+
+        // Set OK button behavior
+        MaterialButton okButton = dialogView.findViewById(R.id.ok_button);
+
+        okButton.setOnClickListener(v -> {
+            dialog.dismiss();
+        });
+
+        // Show the dialog
+        dialog.show();
+
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        }
     }
     private void setupFirebase() {
         try {
