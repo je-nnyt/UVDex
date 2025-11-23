@@ -309,7 +309,6 @@ public class HomeFragment extends Fragment {
         String currentUserId = mAuth.getCurrentUser().getUid();
         String todayDate = getCurrentDate();
 
-
         statsRef.child(todayDate).addListenerForSingleValueEvent(new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot dataSnapshot) {

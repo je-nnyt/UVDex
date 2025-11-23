@@ -11,6 +11,7 @@ import androidx.core.app.NotificationCompat;
 
 import com.example.uvdex.R;
 
+// Receive system broadcasts and route them
 public class  AlarmReceiver extends BroadcastReceiver {
 
     private static final String TAG = "AlarmReceiver";

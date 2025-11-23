@@ -1,8 +1,11 @@
 package com.example.uvdex;
 
+import android.Manifest;
 import android.app.AlarmManager;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -19,16 +22,21 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentTransaction;
+
 import com.example.uvdex.SmartReminders.NotificationsFragment;
 import com.example.uvdex.SmartReminders.UVMonitoringService;
 import com.example.uvdex.databinding.ActivityMainBinding;
 
 import com.google.firebase.FirebaseApp;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
 
 public class MainActivity extends AppCompatActivity {
     private FirebaseFirestore db;
     ActivityMainBinding binding;
+    private SharedPreferences sharedPreferences;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -36,6 +44,8 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+
+        sharedPreferences = getSharedPreferences("app_prefs", Context.MODE_PRIVATE);
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
@@ -49,7 +59,8 @@ public class MainActivity extends AppCompatActivity {
         //Initialize Firestore instance
         db = FirebaseFirestore.getInstance();
 
-        startUvServiceWithPermissionCheck();
+        // Check if user has an existing alarm and auto-start service ONLY if permissions granted
+        checkAndStartServiceForExistingAlarm();
 
         replaceFragment(new HomeFragment());
         binding.bottomNavigationView.setBackground(null);
@@ -68,10 +79,39 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
+    /**
+     * Check if user has an existing enabled alarm and start service ONLY if permissions granted
+     */
+    private void checkAndStartServiceForExistingAlarm() {
+        FirebaseUser currentUser = FirebaseAuth.getInstance().getCurrentUser();
+        if (currentUser == null) return;
+
+        String userId = currentUser.getUid();
+
+        db.collection("users").document(userId).collection("settings")
+                .limit(1)
+                .get()
+                .addOnCompleteListener(task -> {
+                    if (task.isSuccessful() && !task.getResult().isEmpty()) {
+                        DocumentSnapshot alarmDoc = task.getResult().getDocuments().get(0);
+                        boolean isEnabled = Boolean.TRUE.equals(alarmDoc.getBoolean("enabled"));
+
+                        // ONLY start service if we have BOTH permissions and alarm is enabled
+                        if (isEnabled && hasRequiredPermissions()) {
+                            Log.d("MainActivity", "Auto-starting service for existing alarm with permissions");
+                            startUvMonitoringService();
+                        } else {
+                            Log.d("MainActivity", "Not auto-starting service - missing permissions or alarm disabled");
+                        }
+                    }
+                });
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
-        startUvServiceWithPermissionCheck();
+        // Restart service if needed when app comes to foreground
+        checkAndStartServiceForExistingAlarm();
     }
 
     private void replaceFragment(Fragment fragment) {
@@ -81,39 +121,35 @@ public class MainActivity extends AppCompatActivity {
         fragmentTransaction.commit();
     }
 
-    //Starts the UV Monitoring Service upon alarm permission granted
-    public void startUvServiceWithPermissionCheck() {
-        if (isExactAlarmPermissionGranted()) {
-            Log.d("MainActivity", "Exact Alarm permission granted. Starting UV Monitoring Service.");
-            // Permission is granted, proceed to start the long-running service
-            Intent serviceIntent = new Intent(this, UVMonitoringService.class);
-            ContextCompat.startForegroundService(this, serviceIntent);
-        } else {
-            Log.d("MainActivity", "Exact Alarm permission denied. Requesting permission.");
-            // Permission is NOT granted, ask the user to grant it
-            requestExactAlarmPermission();
-        }
+    // Check if we have all required permissions
+    private boolean hasRequiredPermissions() {
+        return isExactAlarmPermissionGranted() && hasNotificationPermission();
     }
 
-   //Verifies if the user has granted the Exact Alarm permission.
     private boolean isExactAlarmPermissionGranted() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) { // API 31 (Android 12)
-            AlarmManager alarmManager = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
-            //checks the special access permission for exact alarms
-            return alarmManager.canScheduleExactAlarms();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            try {
+                AlarmManager alarmManager = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
+                return alarmManager != null && alarmManager.canScheduleExactAlarms();
+            } catch (Exception e) {
+                Log.e("MainActivity", "Error checking alarm permission: " + e.getMessage());
+                return false;
+            }
         }
         return true;
     }
 
-    //Launches the system settings screen for the user to grant Exact Alarm permission.
-    private void requestExactAlarmPermission() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) { // API 31 (Android 12)
-            Intent intent = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM);
-            // Specify the package to link to your app's setting page
-            intent.setData(Uri.fromParts("package", getPackageName(), null));
-            startActivity(intent);
-
-            Toast.makeText(this, "Please enable 'Alarms & reminders' for UVDex", Toast.LENGTH_LONG).show();
+    private boolean hasNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            return ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
         }
+        return true;
+    }
+
+    // Starts the UV Monitoring Service
+    public void startUvMonitoringService() {
+        Log.d("MainActivity", "Starting UV Monitoring Service.");
+        Intent serviceIntent = new Intent(this, UVMonitoringService.class);
+        ContextCompat.startForegroundService(this, serviceIntent);
     }
 }

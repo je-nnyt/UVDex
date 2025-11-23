@@ -16,15 +16,17 @@ android:layout_height="wrap_content"
 android:orientation="vertical"
 android:gravity="center_horizontal">
 
-<TextView
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:text="My Profile"
-    android:textSize="24sp"
-    android:textStyle="bold"
-    android:gravity="center"
-    android:layout_marginBottom="32dp"
-    android:textColor="#333333" />
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="80dp"
+        android:layout_marginBottom="32dp"
+        android:fontFamily="@font/syncopate_bold"
+        android:gravity="start"
+        android:text="My Profile"
+        android:textAlignment="viewStart"
+        android:textColor="@color/black"
+        android:textSize="34sp"
+        android:textStyle="bold" />
 
 <!-- Username Field -->
 <com.google.android.material.textfield.TextInputLayout
@@ -72,34 +74,34 @@ android:gravity="center_horizontal">
 </com.google.android.material.textfield.TextInputLayout>
 
 <!-- Save Button -->
-<com.google.android.material.button.MaterialButton
-    android:id="@+id/saveButton"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:text="Save"
-    android:textSize="16sp"
-    android:layout_marginBottom="16dp"
-    android:backgroundTint="#FF5722"
-    android:textColor="@android:color/white"
-    app:cornerRadius="25dp" />
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/saveButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="16dp"
+        android:backgroundTint="#F4511E"
+        android:text="Save"
+        android:textColor="@android:color/white"
+        android:textSize="16sp"
+        app:cornerRadius="25dp" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/deleteAccountButton"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginBottom="16dp"
+        android:backgroundTint="#1D756560"
         android:text="Delete Account"
-        android:textSize="16sp"
         android:textColor="@android:color/white"
-        android:backgroundTint="#E53935"
-        app:cornerRadius="25dp"
-        android:layout_marginBottom="16dp" />
+        android:textSize="16sp"
+        app:cornerRadius="25dp" />
 
 <!-- Progress Bar -->
 <ProgressBar
     android:id="@+id/progressBar"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
-    android:layout_gravity="center"
+    android:layout_gravity="start"
     android:visibility="gone" />
 
 </LinearLayout>

@@ -156,7 +156,6 @@ public class UvRepository {
             tryLegacySingleShot(cb);
         }
     }
-
     private void tryLegacySingleShot(UvCallback cb) {
         DatabaseReference legacyRef = FirebaseDatabase.getInstance().getReference("uv_index");
         // Use addListenerForSingleValueEvent for a one-time read

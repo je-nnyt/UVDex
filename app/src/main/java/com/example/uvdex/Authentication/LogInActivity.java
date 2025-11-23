@@ -40,6 +40,7 @@ public class LogInActivity extends AppCompatActivity{
             }
         }
         mAuth = FirebaseAuth.getInstance();
+
         initializeTextViews();
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.login), (v, insets) -> {
