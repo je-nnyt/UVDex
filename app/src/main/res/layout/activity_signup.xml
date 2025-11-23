@@ -37,7 +37,7 @@
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
             android:gravity="top"
             android:orientation="vertical"
             android:padding="28dp">
@@ -109,41 +109,50 @@
                 android:layout_height="wrap_content"
                 android:inputType="textPassword" />
 
+            <!-- Larger Signup Button -->
+
+            <!-- Fixed Login Section -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/signup_button"
                 android:layout_width="match_parent"
-                android:layout_height="42dp"
+                android:layout_height="60dp"
+                android:layout_marginTop="20dp"
+                android:layout_marginBottom="10dp"
                 android:text="Create account"
-                android:textColorLink="#FFB300"
+                android:textAppearance="@style/TextAppearance.AppCompat.Body1"
+                android:textSize="14sp"
+                app:backgroundTint="#F4511E"
                 app:cornerRadius="32dp" />
 
-            <TextView
-                android:id="@+id/textView"
-                android:layout_width="170dp"
-                android:layout_height="23dp"
-                android:alpha="0.7"
-                android:text="Already have an account?" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:orientation="horizontal"
+                android:paddingTop="16dp">
 
-            <TextView
-                android:id="@+id/txtLogIn"
-                android:layout_width="64dp"
-                android:layout_height="24dp"
-                android:layout_alignParentEnd="true"
-                android:layout_centerVertical="true"
-                android:text="Log In"
-                android:textColor="@color/primary"
-                android:textStyle="bold" />
+                <TextView
+                    android:id="@+id/textView"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:alpha="0.7"
+                    android:text="Already have an account?" />
 
+                <TextView
+                    android:id="@+id/txtLogIn"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:text="Log In"
+                    android:textColor="@color/primary"
+                    android:textStyle="bold" />
 
-            <View
-                android:layout_width="wrap_content"
-                android:layout_height="10dp" />
+            </LinearLayout>
 
             <View
                 android:layout_width="wrap_content"
                 android:layout_height="10dp" />
         </LinearLayout>
     </androidx.cardview.widget.CardView>
-
 
 </RelativeLayout>

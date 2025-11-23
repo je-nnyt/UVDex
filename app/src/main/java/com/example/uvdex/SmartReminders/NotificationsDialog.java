@@ -237,12 +237,16 @@ public class NotificationsDialog extends DialogFragment {
             Toast.makeText(getContext(),"authentication error, sign-in again",Toast.LENGTH_SHORT).show();
         }
 
+
         //Save settings to a Firestore document
         Map<String, Object> reminderSettings = saveSettingsFirestore(uvThreshold, startTimeInMinutes, endTimeInMinutes, frequencyValue, frequencyUnit, customMessage);
 
-        // **FIX 2: Logic to save frequency for the other feature (countdown) is moved here.**
-
         storeFrequencyForCountdown(userId, (int) frequencyValue, frequencyUnit);
+
+        //Notify Homefragment to update countdown
+        Bundle result = new Bundle();
+        result.putBoolean("refresh", true);
+        getParentFragmentManager().setFragmentResult("frequencyUpdate", result);
 
         if (alarmIdToEdit != null ){
             editReminder(userId, reminderSettings);
@@ -378,6 +382,9 @@ public class NotificationsDialog extends DialogFragment {
                         Bundle result = new Bundle();
                         result.putBoolean("refreshList", true);
                         getParentFragmentManager().setFragmentResult("alarmAction", result);
+
+                        result.putBoolean("refresh", true);
+                        getParentFragmentManager().setFragmentResult("frequencyUpdate", result);
                     }
                     dismiss();
                 })
@@ -519,11 +526,17 @@ public class NotificationsDialog extends DialogFragment {
         db.collection("users").document(userId).collection("settings").document(alarmId)
                 .delete()
                 .addOnSuccessListener( aVoid -> {
+
+
                     if (getContext()!= null){
                         Toast.makeText(getContext(), "Smart Reminder Deleted", Toast.LENGTH_SHORT).show();
                         Bundle result = new Bundle();
                         result.putBoolean("refreshList", true);
                         getParentFragmentManager().setFragmentResult("alarmAction", result);
+
+                        result = new Bundle();
+                        result.putBoolean("refresh", true);
+                        getParentFragmentManager().setFragmentResult("frequencyUpdate", result);
                         dismiss();
                     }
                 })

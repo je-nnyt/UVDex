@@ -20,6 +20,7 @@ import com.github.mikephil.charting.data.BarDataSet;
 import com.github.mikephil.charting.data.BarEntry;
 import com.github.mikephil.charting.formatter.IndexAxisValueFormatter;
 import com.github.mikephil.charting.utils.ColorTemplate;
+import com.google.firebase.firestore.ListenerRegistration;
 
 import java.time.DayOfWeek;
 import java.time.Instant;
@@ -33,6 +34,7 @@ import java.util.Objects;
 
 public class statisticsFragment extends Fragment {
     private WebView webView;
+    private ListenerRegistration frequencyListener;
 
     public statisticsFragment() {
         // Required empty public constructor

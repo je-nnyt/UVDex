@@ -17,6 +17,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.ImageButton;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -50,8 +51,8 @@ public class HomeFragment extends Fragment {
 
     private TextView welcomeText, nameText, uvIndexValue, riskLevel, recommendationsText, countdownTimer;
     private MaterialButton sunscreenButton;
-    private Button logoutBtn;
-    private Button infoBtn;
+    private ImageButton logoutBtn,infoBtn;
+
     private FirebaseAuth mAuth;
 
     private FirebaseFirestore db;
@@ -140,6 +141,22 @@ public class HomeFragment extends Fragment {
 
         });
         loadDisplayName();
+
+        getParentFragmentManager().setFragmentResultListener("frequencyUpdate", this, (requestKey, result) -> {
+            boolean shouldRefresh = result.getBoolean("refresh", false);
+            if (shouldRefresh) {
+                if (timer != null) {
+                    timer.cancel();
+                    timer = null;
+                }
+
+                Log.d("FrequencyDebug", "Received frequency update signal");
+                loadFrequencySetting();
+
+                enableSunscreenButton();
+                clearCountdownState();
+            }
+        });
 
         return view;
     }
@@ -733,21 +750,6 @@ public class HomeFragment extends Fragment {
         return sdf.format(new Date(timestamp));
     }
 
-    //For notifs
-//    private void triggerNotificationCheck(double uvValue) {
-//        Log.d("HomeFragment", "UV received: " + uvValue + " - Storing for notifications");
-//
-//        // Store in SharedPreferences for workers
-//        SharedPreferences prefs = requireContext().getSharedPreferences("UVData", Context.MODE_PRIVATE);
-//        prefs.edit().putFloat("latestUV", (float) uvValue).apply();
-//
-//        // Trigger immediate notification check
-//        OneTimeWorkRequest workRequest = new OneTimeWorkRequest.Builder(UvCheckWorker.class).build();
-//        WorkManager.getInstance(requireContext()).enqueue(workRequest);
-//
-//        Log.d("HomeFragment", "Notification check triggered with UV: " + uvValue);
-//    }
-
     private void updateTotalApplicationsAndLevel() {
         FirebaseUser currentUser = mAuth.getCurrentUser();
         if (currentUser == null) return;
@@ -831,6 +833,13 @@ public class HomeFragment extends Fragment {
                     Toast.LENGTH_LONG
             ).show();
         }
+    }
+
+    private void restartTimerWithNewFrequency(){
+        if(timer!=null){
+            timer.cancel();
+        }
+        updateButtonState();
     }
 
 
