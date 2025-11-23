@@ -8,7 +8,6 @@
     android:background="#f5f5f5"
     tools:context=".statisticsFragment">
 
-    <!-- Scrollable content -->
     <ScrollView
         android:id="@+id/statsScrollView"
         android:layout_width="match_parent"
@@ -26,11 +25,19 @@
                 android:id="@+id/statsTitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/dailyapplication"
+                android:text="@string/statistics"
                 android:textSize="22sp"
                 android:textStyle="bold"
                 android:gravity="center"
                 android:paddingBottom="4dp" />
+
+            <TextView
+                android:id="@+id/weekChartxt"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text = "@string/daily_application"
+                android:textColor="@android:color/holo_orange_dark"
+                android:textSize="14sp"/>
 
             <com.github.mikephil.charting.charts.BarChart
                 android:id="@+id/barChart"
@@ -38,6 +45,13 @@
                 android:layout_height="260dp"
                 android:layout_marginBottom="24dp"
                 android:background="@android:color/white" />
+            <TextView
+                android:id="@+id/uvChartxt"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text = "@string/uvChart_text"
+                android:textColor="@android:color/holo_orange_dark"
+                android:textSize="14sp"/>
 
             <com.github.mikephil.charting.charts.BarChart
                 android:id="@+id/uvIndexValueChart"
@@ -48,6 +62,7 @@
 
             <com.github.mikephil.charting.charts.BarChart
                 android:id="@+id/dayChart"
+                android:visibility="gone"
                 android:layout_width="match_parent"
                 android:layout_height="260dp"
                 android:layout_marginBottom="80dp"

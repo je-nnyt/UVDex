@@ -329,7 +329,6 @@ public class statisticsFragment extends Fragment {
             return;
         }
 
-        // --- Build 1-bar dataset ---
         ArrayList<BarEntry> entries = new ArrayList<>();
         entries.add(new BarEntry(0f, count));
 
@@ -341,6 +340,7 @@ public class statisticsFragment extends Fragment {
         BarData data = new BarData(dataSet);
         data.setBarWidth(0.6f);
 
+        dailyChart.setVisibility(View.VISIBLE);
         dailyChart.clear();
         dailyChart.setData(data);
 
