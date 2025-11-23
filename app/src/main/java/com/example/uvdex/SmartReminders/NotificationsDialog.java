@@ -6,6 +6,7 @@ import android.app.TimePickerDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.nfc.Tag;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
@@ -120,14 +121,19 @@ public class NotificationsDialog extends DialogFragment {
     }
 
     private void findViewsForEachElement(View view) {
-        btnCancel = view.findViewById(R.id.btnCancel);
-        spinnerFrequency = view.findViewById(R.id.spinnerFrequency);
-        spinnerUvThreshold = view.findViewById(R.id.spinnerUvThreshold);
-        btnStartTime = view.findViewById(R.id.btnStartTime);
-        btnEndTime = view.findViewById(R.id.btnEndTime);
-        editTextMessage = view.findViewById(R.id.editTxt_Message);
-        btnSaveReminder = view.findViewById(R.id.btnSaveReminder);
-        btnDelete = view.findViewById(R.id.btnDelete);
+        try {
+            btnCancel = view.findViewById(R.id.btnCancel);
+            spinnerFrequency = view.findViewById(R.id.spinnerFrequency);
+            spinnerUvThreshold = view.findViewById(R.id.spinnerUvThreshold);
+            btnStartTime = view.findViewById(R.id.btnStartTime);
+            btnEndTime = view.findViewById(R.id.btnEndTime);
+            editTextMessage = view.findViewById(R.id.editTxt_Message);
+            btnSaveReminder = view.findViewById(R.id.btnSaveReminder);
+            btnDelete = view.findViewById(R.id.btnDelete);
+        } catch (NullPointerException e) {
+            Log.e("NotificationsDialog", "Error findidng views: " + e.getMessage());
+
+        }
     }
 
     private void setupSpinners(){
@@ -218,7 +224,13 @@ public class NotificationsDialog extends DialogFragment {
             Toast.makeText(getContext(), "User not logged in", Toast.LENGTH_SHORT).show();
             return;
         }
-        String userId = currentUser.getUid();
+
+        String userId = null;
+        try {
+            userId = currentUser.getUid();
+        } catch (Exception e) {
+            Toast.makeText(getContext(),"authentication error, sign-in again",Toast.LENGTH_SHORT).show();
+        }
 
         //Save settings to a Firestore document
         Map<String, Object> reminderSettings = saveSettingsFirestore(uvThreshold, startTimeInMinutes, endTimeInMinutes, frequencyValue, frequencyUnit, customMessage);
@@ -252,17 +264,34 @@ public class NotificationsDialog extends DialogFragment {
     }
 
     @NonNull
-    private static Map<String, Object> saveSettingsFirestore(int uvThreshold, int startTimeInMinutes, int endTimeInMinutes, long frequencyValue, String frequencyUnit, String customMessage) {
-        Map<String, Object> reminderSettings = new HashMap<>();
-        reminderSettings.put("uvThreshold", uvThreshold);
-        reminderSettings.put("startTimeInMinutes", startTimeInMinutes);
-        reminderSettings.put("endTimeInMinutes", endTimeInMinutes);
-        reminderSettings.put("frequencyValue", frequencyValue);
-        reminderSettings.put("frequencyUnit", frequencyUnit);
-        reminderSettings.put("customMessage", customMessage);
-        reminderSettings.put("last_notification_timestamp", 0L);
-        reminderSettings.put("enabled", true);
-        return reminderSettings;
+    private  Map<String, Object> saveSettingsFirestore(int uvThreshold, int startTimeInMinutes, int endTimeInMinutes, long frequencyValue, String frequencyUnit, String customMessage) {
+        try {
+            Map<String, Object> reminderSettings = new HashMap<>();
+            reminderSettings.put("uvThreshold", uvThreshold);
+            reminderSettings.put("startTimeInMinutes", startTimeInMinutes);
+            reminderSettings.put("endTimeInMinutes", endTimeInMinutes);
+            reminderSettings.put("frequencyValue", frequencyValue);
+            reminderSettings.put("frequencyUnit", frequencyUnit);
+            reminderSettings.put("customMessage", customMessage);
+            reminderSettings.put("last_notification_timestamp", 0L);
+            reminderSettings.put("enabled", true);
+            return reminderSettings;
+        } catch (Exception e) {
+            Log.e("NotificationsDialog","Error saving settings to firestore"+e.getMessage());
+            Toast.makeText(getContext(),"Error saving settings", Toast.LENGTH_SHORT).show();
+
+            Map<String, Object> defaultSettings = new HashMap<>();
+            defaultSettings.put("uvThreshold", 3);
+            defaultSettings.put("startTimeInMinutes", 540); //9am
+            defaultSettings.put("endTimeInMinutes", 1020); //5pm
+            defaultSettings.put("frequencyValue", 2L);
+            defaultSettings.put("frequencyUnit", "hours");
+            defaultSettings.put("customMessage", "");
+            defaultSettings.put("last_notification_timestamp", 0L);
+            defaultSettings.put("enabled", true);
+            return defaultSettings;
+        }
+
     }
 
     private void createReminder(String userId, Map<String, Object> reminderSettings) {

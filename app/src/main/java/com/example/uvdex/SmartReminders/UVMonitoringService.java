@@ -355,6 +355,7 @@ public class UVMonitoringService extends Service {
         String frequencyUnit = alarmDoc.getString("frequencyUnit");
         long lastNotificationTimestamp = alarmDoc.contains("last_notification_timestamp") ? alarmDoc.getLong("last_notification_timestamp") : 0L;
 
+        //Empty start/end hour
         if (startTimeInMinutes == -1 || endTimeInMinutes == -1) return false;
 
         // Check Time Range
@@ -370,7 +371,7 @@ public class UVMonitoringService extends Service {
             return false;
         }
 
-        //Send Notification
+        //Default custom message
         if (customMessage == null || customMessage.isEmpty()) {
             customMessage = "UV Index is " + currentUV + "!";
         }

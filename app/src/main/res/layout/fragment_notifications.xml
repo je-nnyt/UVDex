@@ -16,8 +16,8 @@
         android:layout_alignParentBottom="true"
         android:layout_margin="16dp"
         android:src="@android:drawable/ic_input_add"
-        app:backgroundTint="#D0FF5722"
-        app:tint="@android:color/white" />
+        app:backgroundTint="#F4511E"
+        app:tint="@color/black" />
 
     <!-- ScrollView for content -->
     <ScrollView
@@ -33,34 +33,49 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-            <!-- Header -->
+            <!-- Header with Image and Text -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="24dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="237dp"
+                    android:layout_height="86dp"
+                    android:layout_weight="1"
+                    android:fontFamily="@font/syncopate_bold"
+                    android:gravity="center_vertical"
+                    android:text="Smart Reminder"
+                    android:textColor="@color/black"
+                    android:textSize="34sp"
+                    android:textStyle="bold" />
+
+                <ImageView
+                    android:id="@+id/imageView2"
+                    android:layout_width="60dp"
+                    android:layout_height="60dp"
+                    android:layout_marginEnd="16dp"
+                    android:src="@drawable/notif_icon" />
+
+            </LinearLayout>
 
             <!-- Alarms Container -->
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="157dp"
-                android:layout_marginBottom="24dp"
-                android:fontFamily="@font/syncopate_bold"
-                android:gravity="center"
-                android:text="Smart Reminder"
-                android:textAlignment="viewStart"
-                android:textColor="@color/black"
-                android:textSize="34sp"
-                android:textStyle="bold" />
-
             <LinearLayout
                 android:id="@+id/alarmsContainer"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="24dp"
-                android:orientation="vertical" />
+                android:orientation="vertical">
+
+            </LinearLayout>
 
             <!-- Empty State -->
             <LinearLayout
                 android:id="@+id/emptyState"
                 android:layout_width="match_parent"
-                android:layout_height="238dp"
+                android:layout_height="273dp"
                 android:gravity="center"
                 android:orientation="vertical"
                 android:padding="40dp"
