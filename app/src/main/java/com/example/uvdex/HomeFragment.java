@@ -492,6 +492,7 @@ public class HomeFragment extends Fragment {
             }
 
             public void onFinish() {
+                if (!isAdded()) return;
                 // Enable button and hide countdown
                 sunscreenButton.setEnabled(true);
                 sunscreenButton.setAlpha(1.0f);
@@ -704,6 +705,8 @@ public class HomeFragment extends Fragment {
                                     String displayName= document.getString("displayName");
                                     String username = document.getString("username");
 
+                                    if (!isAdded()) return;
+
                                     if(displayName!=null){
                                         nameText.setText(displayName);
                                     } else {
@@ -764,8 +767,8 @@ public class HomeFragment extends Fragment {
             @Override
             public Transaction.Result doTransaction(@NonNull MutableData currentData) {
 
-                Integer currentValue = currentData.getValue(Integer.class);
-                if (currentValue == null) currentValue = 0;
+                Long currentValue = currentData.getValue(Long.class);
+                if (currentValue == null) currentValue = 0L;
 
                 currentValue++;   // increment
                 currentData.setValue(currentValue);
@@ -776,10 +779,10 @@ public class HomeFragment extends Fragment {
             @Override
             public void onComplete(DatabaseError error, boolean committed, DataSnapshot currentData) {
                 if (committed && currentData != null) {
-                    Integer updated = currentData.getValue(Integer.class);
-                    if (updated != null) {
+                    Long updatedLong = currentData.getValue(Long.class);
+                    if (updatedLong != null) {
+                        int updated = updatedLong.intValue();   // convert
                         updateLevelAndPoints(updated);
-                        Log.d("PointsDebug", "Points updated: " + updated);
                     }
                 }else if (error != null) {
                     Log.e("PointsDebug", "Transaction failed: " + error.getMessage());
@@ -800,8 +803,10 @@ public class HomeFragment extends Fragment {
         ref.addValueEventListener(new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
-                Integer total = snapshot.getValue(Integer.class);
-                if (total == null) total = 0;
+                Long totalLong = snapshot.getValue(Long.class);
+                if (totalLong == null) totalLong = 0L;
+
+                int total = totalLong.intValue();   // convert Long → int
 
                 updateLevelAndPoints(total);
                 Log.d("PointsDebug", "Loaded points: " + total);
@@ -815,6 +820,7 @@ public class HomeFragment extends Fragment {
 
 
     private void updateLevelAndPoints(int totalApplications) {
+        if (!isAdded()) return;
 
         // ✔ Level increases every 10 clicks
         int level = (totalApplications / 10) + 1;
