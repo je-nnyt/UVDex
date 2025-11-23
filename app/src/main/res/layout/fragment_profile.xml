@@ -16,15 +16,16 @@ android:layout_height="wrap_content"
 android:orientation="vertical"
 android:gravity="center_horizontal">
 
-<TextView
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:text="My Profile"
-    android:textSize="24sp"
-    android:textStyle="bold"
-    android:gravity="center"
-    android:layout_marginBottom="32dp"
-    android:textColor="#333333" />
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="80dp"
+        android:layout_marginBottom="32dp"
+        android:fontFamily="@font/syncopate_bold"
+        android:gravity="center"
+        android:text="My Profile"
+        android:textColor="@color/black"
+        android:textSize="34sp"
+        android:textStyle="bold" />
 
 <!-- Username Field -->
 <com.google.android.material.textfield.TextInputLayout
@@ -87,12 +88,12 @@ android:gravity="center_horizontal">
         android:id="@+id/deleteAccountButton"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginBottom="16dp"
+        android:backgroundTint="#1D756560"
         android:text="Delete Account"
-        android:textSize="16sp"
         android:textColor="@android:color/white"
-        android:backgroundTint="#E53935"
-        app:cornerRadius="25dp"
-        android:layout_marginBottom="16dp" />
+        android:textSize="16sp"
+        app:cornerRadius="25dp" />
 
 <!-- Progress Bar -->
 <ProgressBar

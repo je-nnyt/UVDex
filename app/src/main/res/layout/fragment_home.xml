@@ -15,20 +15,12 @@
 
         <Button
             android:id="@+id/logout"
-            android:layout_width="64dp"
-            android:layout_height="61dp"
+            android:layout_width="51dp"
+            android:layout_height="37dp"
+            android:background="#EDDFDF"
+            android:backgroundTintMode="add"
+            android:textColorLink="#EDAE51"
             app:icon="@drawable/logout_button_icon_svg_png_download_12646970" />
-
-        <TextView
-            android:id="@+id/homeTitle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="HOME"
-            android:textSize="24sp"
-            android:textStyle="bold"
-            android:gravity="center"
-            android:layout_marginBottom="32dp"
-            android:textColor="@color/black" />
 
         <!-- Welcome Section -->
 
@@ -36,23 +28,25 @@
             android:id="@+id/welcomeText"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Welcome"
-            android:textSize="18sp"
-            android:gravity="center"
             android:layout_marginBottom="8dp"
-            android:textColor="@color/primary" />
+            android:fontFamily="@font/syncopate_bold"
+            android:gravity="center"
+            android:text="Welcome"
+            android:textColor="@color/primary"
+            android:textSize="34sp" />
 
         <!-- Name Section -->
         <TextView
             android:id="@+id/nameText"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text=""
-            android:textSize="20sp"
-            android:textStyle="bold"
-            android:gravity="center"
             android:layout_marginBottom="40dp"
-            android:textColor="@color/black" />
+            android:fontFamily="@font/syncopate_bold"
+            android:gravity="center"
+            android:text=""
+            android:textColor="@color/black"
+            android:textSize="24sp"
+            android:textStyle="bold" />
 
         <!-- UV Index Card -->
         <com.google.android.material.card.MaterialCardView
@@ -65,6 +59,7 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:foregroundTint="#000000"
                 android:orientation="vertical"
                 android:padding="24dp">
 
@@ -72,11 +67,11 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="The UV Index in your environment is: "
-                    android:textSize="16sp"
-                    android:gravity="center"
                     android:layout_marginBottom="8dp"
-                    android:textColor="@color/black" />
+                    android:gravity="center"
+                    android:text="The UV Index in your environment is: "
+                    android:textColor="@color/black"
+                    android:textSize="16sp" />
 
 
                 <!-- UV Index Value -->
@@ -84,33 +79,33 @@
                     android:id="@+id/uvIndexValue"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="8.0"
-                    android:textSize="48sp"
-                    android:textStyle="bold"
-                    android:gravity="center"
                     android:layout_marginBottom="8dp"
-                    android:textColor="@color/black" />
+                    android:gravity="center"
+                    android:text="8.0"
+                    android:textColor="@color/black"
+                    android:textSize="48sp"
+                    android:textStyle="bold" />
 
                 <!-- Risk Level -->
                 <TextView
                     android:id="@+id/riskLevel"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Risk: HIGH!"
-                    android:textSize="18sp"
-                    android:textStyle="bold"
-                    android:gravity="center"
                     android:layout_marginBottom="16dp"
-                    android:textColor="@color/primary" />
+                    android:gravity="center"
+                    android:text="Risk: HIGH!"
+                    android:textColor="@color/primary"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
 
                 <!-- Sunscreen Reminder -->
                 <TextView
                     android:id="@+id/recommendationsText"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:textSize="16sp"
                     android:gravity="center"
-                    android:textColor="@color/black" />
+                    android:textColor="@color/black"
+                    android:textSize="16sp" />
 
             </LinearLayout>
 

@@ -3,48 +3,73 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginStart="24dp"
-    android:layout_marginEnd="24dp"
-    android:layout_marginTop="8dp"
-    android:layout_marginBottom="8dp"
-    app:cardCornerRadius="12dp"
-    app:cardElevation="4dp">
+    android:layout_margin="16dp"
+    app:cardCornerRadius="16dp"
+    app:cardElevation="8dp"
+    app:cardBackgroundColor="@color/white">
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="458dp"
-        android:orientation="horizontal"
-        android:padding="20dp">
+        android:layout_height="match_parent"
+        android:background="#F4511E"
+        android:orientation="vertical"
+        android:padding="24dp">
 
-        <LinearLayout
-            android:id="@+id/alarmItem"
-            android:layout_width="0dp"
+        <!-- Top Row: Switch in upper right -->
+        <RelativeLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="vertical">
+            android:layout_marginBottom="16dp">
 
-            <TextView
-                android:id="@+id/timeText"
+            <!-- Bigger Switch in upper right -->
+            <Switch
+                android:id="@+id/alarmSwitch"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textColor="@android:color/black"
-                android:textSize="22sp"
-                android:textStyle="bold" />
+                android:layout_alignParentEnd="true"
+                android:scaleX="1.3"
+                android:scaleY="1.3"
+                android:textOff=""
+                android:textOn="" />
 
-            <TextView
-                android:id="@+id/repeatText"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="On when UV Index: 6"
-                android:textColor="#555555"
-                android:textSize="16sp" />
+            <!-- Status text next to switch -->
 
-        </LinearLayout>
+        </RelativeLayout>
 
-        <Switch
-            android:id="@+id/alarmSwitch"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content" />
+        <!-- Big Centered Time -->
+        <TextView
+            android:id="@+id/timeText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:gravity="center"
+            android:text="10:00 - 18:00"
+            android:textColor="@color/black"
+            android:textSize="48sp"
+            android:textStyle="bold" />
+
+        <!-- Frequency Text -->
+        <TextView
+            android:id="@+id/frequencyText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="4dp"
+            android:gravity="center"
+            android:text="Daily"
+            android:textColor="@color/white"
+            android:textSize="18sp"
+            android:textStyle="normal" />
+
+        <!-- UV Threshold Text -->
+        <TextView
+            android:id="@+id/uvThresholdText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:text="UV Index Threshold: 6"
+            android:textColor="@color/white"
+            android:textSize="16sp"
+            android:textStyle="normal" />
 
     </LinearLayout>
 

@@ -4,10 +4,10 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="vertical"
     android:layout_margin="24dp"
+    android:background="#F4F3F3"
     android:elevation="8dp"
-    android:background="@android:color/white">
+    android:orientation="vertical">
 
     <ScrollView
         android:layout_width="match_parent"
@@ -17,6 +17,7 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:background="#F7039BE5"
             android:orientation="vertical"
             android:padding="16dp">
 
@@ -32,12 +33,12 @@
                     android:layout_height="wrap_content"
                     android:layout_alignParentStart="true"
                     android:layout_centerVertical="true"
+                    android:background="?attr/selectableItemBackground"
                     android:padding="8dp"
                     android:text="Cancel"
-                    android:textStyle="bold"
-                    android:textSize="16sp"
                     android:textColor="?attr/colorPrimary"
-                    android:background="?attr/selectableItemBackground" />
+                    android:textSize="20sp"
+                    android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/btnSaveReminder"
@@ -45,12 +46,12 @@
                     android:layout_height="wrap_content"
                     android:layout_alignParentEnd="true"
                     android:layout_centerVertical="true"
+                    android:background="?attr/selectableItemBackground"
                     android:padding="8dp"
                     android:text="Save"
-                    android:textStyle="bold"
-                    android:textSize="16sp"
                     android:textColor="?attr/colorPrimary"
-                    android:background="?attr/selectableItemBackground" />
+                    android:textSize="20sp"
+                    android:textStyle="bold" />
             </RelativeLayout>
 
             <TextView
@@ -59,7 +60,9 @@
                 android:layout_gravity="center_horizontal"
                 android:layout_marginTop="16dp"
                 android:layout_marginBottom="24dp"
+                android:fontFamily="@font/syncopate_bold"
                 android:text="Set a Smart Reminder"
+                android:textColor="@color/black"
                 android:textSize="24sp"
                 android:textStyle="bold" />
 
@@ -67,6 +70,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Reminder Frequency"
+                android:textColor="@color/black"
                 android:textSize="18sp"
                 android:textStyle="bold" />
 
@@ -86,6 +90,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
                 android:text="UV Index Threshold"
+                android:textColor="@color/black"
                 android:textSize="18sp"
                 android:textStyle="bold" />
 
@@ -105,6 +110,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
                 android:text="Active Alert Hours"
+                android:textColor="@color/black"
                 android:textSize="18sp"
                 android:textStyle="bold" />
 
@@ -136,6 +142,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
                 android:text="Custom Message"
+                android:textColor="@color/black"
                 android:textSize="18sp"
                 android:textStyle="bold" />
 
@@ -155,15 +162,16 @@
             <!-- Delete Button at the bottom -->
             <Button
                 android:id="@+id/btnDelete"
-                style="?attr/materialButtonOutlinedStyle"
+                style="@style/Widget.AppCompat.Button.Borderless.Colored"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center_horizontal"
                 android:layout_marginTop="24dp"
+                android:background="#5F3A0B"
                 android:text="Delete"
-                android:textColor="@android:color/holo_red_dark"
+                android:textStyle="bold"
                 android:visibility="gone"
-                app:strokeColor="@android:color/holo_red_dark"
+                app:strokeColor="#D81B60"
                 tools:visibility="visible" />
 
         </LinearLayout>

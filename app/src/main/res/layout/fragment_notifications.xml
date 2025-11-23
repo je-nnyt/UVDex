@@ -5,14 +5,27 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="#f5f5f5"
-    tools:context=".SmartReminders.NotificationsDialog">
+    tools:context=".SmartReminders.NotificationsFragment">
 
+    <!-- Floating Action Button - Placed first so it stays on top -->
+    <com.google.android.material.floatingactionbutton.FloatingActionButton
+        android:id="@+id/fabAddAlarm"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_alignParentEnd="true"
+        android:layout_alignParentBottom="true"
+        android:layout_margin="16dp"
+        android:src="@android:drawable/ic_input_add"
+        app:backgroundTint="#D0FF5722"
+        app:tint="@android:color/white" />
+
+    <!-- ScrollView for content -->
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:padding="16dp"
+        android:layout_above="@id/fabAddAlarm"
         android:fillViewport="true"
-        android:layout_marginBottom="220dp">
+        android:padding="16dp">
 
         <LinearLayout
             android:id="@+id/notificationsContainer"
@@ -21,27 +34,33 @@
             android:orientation="vertical">
 
             <!-- Header -->
+
+            <!-- Alarms Container -->
+
             <TextView
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+                android:layout_height="157dp"
+                android:layout_marginBottom="24dp"
+                android:fontFamily="@font/syncopate_bold"
                 android:gravity="center"
-                android:text="Smart Sunscreen Reminder"
-                android:textColor="#333333"
-                android:textSize="24sp"
+                android:text="Smart Reminder"
+                android:textAlignment="viewStart"
+                android:textColor="@color/black"
+                android:textSize="34sp"
                 android:textStyle="bold" />
 
             <LinearLayout
                 android:id="@+id/alarmsContainer"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:layout_marginBottom="24dp" />
+                android:layout_marginBottom="24dp"
+                android:orientation="vertical" />
 
             <!-- Empty State -->
             <LinearLayout
                 android:id="@+id/emptyState"
                 android:layout_width="match_parent"
-                android:layout_height="234dp"
+                android:layout_height="238dp"
                 android:gravity="center"
                 android:orientation="vertical"
                 android:padding="40dp"
@@ -52,15 +71,7 @@
                     android:layout_height="80dp"
                     android:layout_marginBottom="16dp"
                     android:src="@android:drawable/ic_lock_idle_alarm"
-                    app:tint="#666666" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="8dp"
-                    android:text="No sunscreen reminders"
-                    android:textColor="#666666"
-                    android:textSize="18sp" />
+                    app:tint="@color/black" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -76,29 +87,13 @@
                 android:id="@+id/smartAlertSummaryContainer"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:visibility="gone"
                 android:background="@android:color/white"
+                android:elevation="2dp"
+                android:orientation="vertical"
                 android:padding="16dp"
-                android:elevation="2dp"/>
+                android:visibility="gone" />
 
         </LinearLayout>
     </ScrollView>
-
-    <!-- Floating Action Button -->
-    <com.google.android.material.floatingactionbutton.FloatingActionButton
-        android:id="@+id/fabAddAlarm"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_alignParentEnd="true"
-        android:layout_alignParentBottom="true"
-        android:layout_margin="16dp"
-        android:layout_marginStart="16dp"
-        android:layout_marginTop="16dp"
-        android:layout_marginEnd="14dp"
-        android:layout_marginBottom="139dp"
-        android:src="@android:drawable/ic_input_add"
-        app:backgroundTint="#2196F3"
-        app:tint="@android:color/white" />
 
 </RelativeLayout>

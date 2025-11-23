@@ -137,7 +137,8 @@ public class NotificationsFragment extends Fragment {
 
                                 //Find views of alert iterm
                                 TextView timeView = alertCard.findViewById(R.id.timeText);
-                                TextView repeatView = alertCard.findViewById(R.id.repeatText);
+                                TextView repeatView = alertCard.findViewById(R.id.frequencyText);
+                                TextView uvThresholdView = alertCard.findViewById(R.id.uvThresholdText);
                                 Switch alarmSwitch = alertCard.findViewById(R.id.alarmSwitch);
 
                                 //Add a listener of the entire card for modification of settings
@@ -147,19 +148,35 @@ public class NotificationsFragment extends Fragment {
                                 switchListener(alarmSwitch, db, userId, alarmId);
 
                                 //Fetch data from document
-                                long startTimeInMinutes = document.contains("startTimeInMinutes") ? document.getLong("startTimeInMinutes") : 0L;
-                                long endTimeInMinutes = document.contains("endTimeInMinutes") ? document.getLong("endTimeInMinutes") : 0L;
-                                long uvThreshold = document.contains("uvThreshold") ? document.getLong("uvThreshold") : 0L;
-                                boolean isEnabled = document.contains("enabled") ? document.getBoolean("enabled") : true;
+                                long uvThreshold = 0;
+                                long frequencyValue = 0;
+                                String frequencyUnit = null;
+                                boolean isEnabled = false;
+                                long startHour = 0;
+                                long startMinute = 0;
+                                long endHour = 0;
+                                long endMinute = 0;
 
-                                long startHour = startTimeInMinutes / 60;
-                                long startMinute = startTimeInMinutes % 60;
-                                long endHour = endTimeInMinutes / 60;
-                                long endMinute = endTimeInMinutes % 60;
+                                try {
+                                    long startTimeInMinutes = document.contains("startTimeInMinutes") ? document.getLong("startTimeInMinutes") : 0L;
+                                    long endTimeInMinutes = document.contains("endTimeInMinutes") ? document.getLong("endTimeInMinutes") : 0L;
+                                    uvThreshold = document.contains("uvThreshold") ? document.getLong("uvThreshold") : 0L;
+                                    frequencyValue = document.contains("frequencyValue") ? document.getLong("frequencyValue") : 0L;
+                                    frequencyUnit = document.contains("frequencyUnit") ? document.getString("frequencyUnit") : "";
+                                    isEnabled = document.contains("enabled") ? document.getBoolean("enabled") : true;
+
+                                    startHour = startTimeInMinutes / 60;
+                                    startMinute = startTimeInMinutes % 60;
+                                    endHour = endTimeInMinutes / 60;
+                                    endMinute = endTimeInMinutes % 60;
+                                } catch (Exception e) {
+                                    throw new RuntimeException(e);
+                                }
 
                                 //Display views
                                 timeView.setText(String.format(Locale.getDefault(), "%02d:%02d - %02d:%02d", startHour, startMinute, endHour, endMinute));
-                                repeatView.setText(String.format("On when UV Index: %d", uvThreshold));
+                                repeatView.setText(String.format("Reminds you every: " + frequencyValue +  " " + frequencyUnit));
+                                uvThresholdView.setText(String.format("UV Index Threshold: %d", uvThreshold));
                                 alarmSwitch.setChecked(isEnabled);
 
                                 alarmsContainer.addView(alertCard);
