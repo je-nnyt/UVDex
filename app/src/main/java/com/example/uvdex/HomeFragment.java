@@ -70,6 +70,10 @@ public class HomeFragment extends Fragment {
         View view = inflater.inflate(R.layout.fragment_home, container, false);
 
         initializeViews(view);
+        //
+        uvIndexValue.setText("0.0");
+        updateRiskLevel(0.0);
+        //
         setupFirebase();
         loadUserData();
         setupSunscreenButton();
@@ -79,20 +83,28 @@ public class HomeFragment extends Fragment {
         uvRepo.start(new UvRepository.UvCallback() {
             @Override
             public void onValue(Double uvi) {
+
+                if (!isAdded()) return;
+
                 if (uvi == null) {
-                    uvIndexValue.setText("--");
-                    sunscreenReminder.setVisibility(View.GONE);
-                    riskLevel.setText("Risk: —");
+                    // treat no data as 0.0
+                    uvIndexValue.setText("0.0");
+                    updateRiskLevel(0.0);
                     return;
                 }
+
                 uvIndexValue.setText(String.format(java.util.Locale.US, "%.1f", uvi));
                 updateRiskLevel(uvi);
             }
+
             @Override
             public void onError(@NonNull DatabaseError e) {
-                uvIndexValue.setText("Error");
+                //0.0 instead of showing "Error"
+                uvIndexValue.setText("0.0");
+                updateRiskLevel(0.0);
             }
         });
+
 
         logoutBtn.setOnClickListener(v->
         {
