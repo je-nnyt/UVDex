@@ -342,9 +342,9 @@ public class HomeFragment extends Fragment {
 
         statsRef.child(date).updateChildren(updateData)
                 .addOnSuccessListener(aVoid -> {
+                    recordApplicationEvent(date);
                     Toast.makeText(getContext(), "Sunscreen application recorded! (Total today: " + newCount + ")", Toast.LENGTH_SHORT).show();
-                    // Start the 3-hour countdown
-                    startCountdownTimer(currentFrequencyHours * 60 * 60 * 1000);
+                    startCountdownTimer((long) currentFrequencyHours * 60 * 60 * 1000);
                     loadLastApplicationTime();
 
                 })
@@ -361,6 +361,7 @@ public class HomeFragment extends Fragment {
 
         statsRef.child(date).setValue(recordData)
                 .addOnSuccessListener(aVoid -> {
+                    recordApplicationEvent(date);
                     Toast.makeText(getContext(), "Sunscreen application recorded!", Toast.LENGTH_SHORT).show();
                     // Start the 3-hour countdown
                     startCountdownTimer(currentFrequencyHours * 60 * 60 * 1000);
@@ -664,6 +665,19 @@ public class HomeFragment extends Fragment {
 //
 //        Log.d("HomeFragment", "Notification check triggered with UV: " + uvValue);
 //    }
+    private void recordApplicationEvent(String date) {
+        // Create a new event under applications/
+        DatabaseReference eventsRef =
+                statsRef.child(date).child("applications").push();
+
+        Map<String, Object> event = new HashMap<>();
+        // Use server time to avoid phone clock issues
+        event.put("time", com.google.firebase.database.ServerValue.TIMESTAMP);
+
+        eventsRef.setValue(event)
+                .addOnFailureListener(e ->
+                        Log.e("SunscreenDebug", "Failed to record event: " + e.getMessage()));
+    }
 
     private void updateTotalApplicationsAndLevel() {
         FirebaseUser currentUser = mAuth.getCurrentUser();

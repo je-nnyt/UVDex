@@ -6,4 +6,8 @@
     <string name="time_period_appl">This Week</string>
     <string name="daily_application">Daily Application</string>
     <string name="hourly_application">Hourly Application</string>
+    <string name="Hour_view">Calendar view for daily applications</string>
+    <string name="calendar">"Calendar "</string>
+    <string name="calendarText">Pick a date to view applications statistics</string>
+    <string name="application">Application for the day</string>
 </resources>

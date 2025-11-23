@@ -1,17 +1,24 @@
 package com.example.uvdex;
 
+import android.annotation.SuppressLint;
+import android.app.AlertDialog;
 import android.graphics.Color;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.WebView;
+import android.widget.CalendarView;
+import android.widget.Toast;
 
+import androidx.annotation.NonNull;
 import androidx.fragment.app.Fragment;
 
 import com.github.mikephil.charting.data.Entry;
 import com.github.mikephil.charting.highlight.Highlight;
 import com.github.mikephil.charting.listener.OnChartValueSelectedListener;
+import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.database.*;
@@ -26,6 +33,7 @@ import com.github.mikephil.charting.utils.ColorTemplate;
 
 import java.time.DayOfWeek;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
@@ -33,6 +41,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 
 public class statisticsFragment extends Fragment {
+
     private WebView webView;
 
     public statisticsFragment() {
@@ -47,6 +56,7 @@ public class statisticsFragment extends Fragment {
         BarChart barChart = view.findViewById(R.id.barChart);
         BarChart uvChart = view.findViewById(R.id.uvIndexValueChart);
 
+
         FirebaseAuth auth = FirebaseAuth.getInstance();
         FirebaseUser user = auth.getCurrentUser();
         if (user == null) {
@@ -58,7 +68,7 @@ public class statisticsFragment extends Fragment {
         float[] uvCounts = new float[7];
         String[] dateKeys = new String[7];
 
-        // ---- Sunscreen Application Tracker (unchanged) ----
+        // ---- Sunscreen Application Tracker ----
         String uid = user.getUid();
         DatabaseReference ref = FirebaseDatabase.getInstance()
                 .getReference("sunscreen_stats")
@@ -76,7 +86,6 @@ public class statisticsFragment extends Fragment {
             temp = temp.plusDays(1);
         }
 
-        // Sunscreen chart: same as before
         ref.get().addOnSuccessListener(snapshot -> {
             Arrays.fill(counts, 0);
 
@@ -117,32 +126,6 @@ public class statisticsFragment extends Fragment {
             barChart.setFitBars(true);
             barChart.invalidate();
 
-            barChart.setOnChartValueSelectedListener(new OnChartValueSelectedListener() {
-                @Override
-                public void onValueSelected(Entry e, Highlight h) {
-
-                    if (!isAdded()) return;
-
-                    float xf = e.getX();
-                    if (Float.isNaN(xf)) return;
-
-                    int idx = Math.round(xf);
-                    if (idx < 0 || idx >= dateKeys.length) return;
-
-                    String selDate = dateKeys[idx];
-
-                    HourApplications frag_hrs = HourApplications.newInstance(uid, selDate);
-
-                    requireActivity().getSupportFragmentManager()
-                            .beginTransaction()
-                            .replace(R.id.stats_fragment_container, frag_hrs)
-                            .addToBackStack(null)
-                            .commit();
-                }
-                @Override
-                public void onNothingSelected() { }
-        });
-
         }).addOnFailureListener(e -> {
             ArrayList<BarEntry> entries = new ArrayList<>();
             for (int i = 0; i < 7; i++) entries.add(new BarEntry(i, 0));
@@ -154,11 +137,21 @@ public class statisticsFragment extends Fragment {
             barChart.setScaleEnabled(false);
             barChart.setPinchZoom(false);
             barChart.setDoubleTapToZoomEnabled(false);
+            barChart.setTouchEnabled(true);
+            barChart.setHighlightPerTapEnabled(true);
+            barChart.setClickable(true);
         });
 
-        // -------------------------
-        // UV chart: client-side aggregation from /readings/<uid>/samples
-        // -------------------------
+
+        // ----------------- For Display -----------------------//
+        FloatingActionButton fabCalendar = view.findViewById(R.id.floatingActionButton6);
+
+        fabCalendar.setOnClickListener(v -> {
+            showCalendarDialog(fmt);
+        });
+
+
+        // ------------------------- UV Chart code ----------------------------------------//
         DatabaseReference samplesRef = FirebaseDatabase.getInstance()
                 .getReference("readings").child(uid).child("samples");
 
@@ -256,7 +249,6 @@ public class statisticsFragment extends Fragment {
         chart.setPinchZoom(false);
         chart.setDoubleTapToZoomEnabled(false);
     }
-
     private int dayIndexMon0(DayOfWeek dow) {
         // Mon=1 .. Sun=7 -> 0..6
         return (dow.getValue() + 6) % 7;
@@ -270,23 +262,81 @@ public class statisticsFragment extends Fragment {
             return null;
         }
     }
-    // ----------------- For Display per hour -----------------------//
-    // the way it works, if you click on any day, user gets displayed hour-by-hour
-    public void HourDisplay(String dateKey, BarChart hbarChart, String h_uid){
-        DatabaseReference dailyRef = FirebaseDatabase.getInstance()
-                .getReference("sunscreen_logs")
-                .child(h_uid)
-                .child(dateKey)
-                .child("applications");
+    private void showCalendarDialog(DateTimeFormatter fmt){
+        @SuppressLint("InflateParams")
+        View cal = LayoutInflater.from(getContext()).inflate(R.layout.fragment_stats_calendar,null);
+        CalendarView calendarView = cal.findViewById(R.id.calendarView);
+        calendarView.setDate(System.currentTimeMillis(),false,true); // initialization  = today
 
-        dailyRef.get().addOnSuccessListener(snapshot -> {
+        AlertDialog dialog = new AlertDialog.Builder(getContext())
+                .setTitle("Select a date")
+                .setView(cal)
+                .setNegativeButton("Cancel", null)
+                .create();
 
-            ArrayList<BarEntry> entries = new ArrayList<>();
-            ArrayList<String> hourLabels = new ArrayList<>();
+        dialog.show();
 
-            int i = 0;
+        calendarView.setOnDateChangeListener((cv, year, month, day) ->{
+            LocalDate picked = LocalDate.of(year, month, day);
+            String datekey = picked.format(fmt);
 
+            dailyapp(datekey);
+            dialog.dismiss();
+        });
+        dialog.show();
+    }
+    private void dailyapp(String datekey){
 
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        if (user == null) return;
+
+        String uidd = user.getUid();
+
+        DatabaseReference reff = FirebaseDatabase.getInstance().getReference("sunscreen_stats")
+                .child(uidd)
+                .child(datekey)
+                .child("applicationCount");
+
+        reff.addListenerForSingleValueEvent(new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+                Long count = snapshot.getValue(Long.class);
+                int count_1;
+                if (count == null)count_1 = 0;
+                else count.intValue();
+
+                updatedailyapp(Math.toIntExact(count),datekey);
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {
+
+            }
         });
     }
+    private void updatedailyapp(int count, String datekey){
+        BarChart dailychart = getView().findViewById(R.id.dayChart);
+
+        ArrayList<BarEntry> entries = new ArrayList<>();
+        entries.add(new BarEntry(0,count));
+
+        BarDataSet dataSet = new BarDataSet(entries, "" + datekey);
+        dataSet.setColors(ColorTemplate.COLORFUL_COLORS);
+
+        BarData data = new BarData(dataSet);
+
+        XAxis xAxis = dailychart.getXAxis();
+        xAxis.setValueFormatter(new IndexAxisValueFormatter(new String[]{datekey}));
+        xAxis.setGranularity(1f);
+        xAxis.setPosition(XAxis.XAxisPosition.BOTTOM);
+        xAxis.setDrawGridLines(false);
+
+        dailychart.getAxisRight().setEnabled(false);
+        dailychart.getDescription().setEnabled(false);
+        dailychart.setFitBars(true);
+        dailychart.setNoDataText("No data for selected date");
+
+        dailychart.invalidate();
+    }
+
 }

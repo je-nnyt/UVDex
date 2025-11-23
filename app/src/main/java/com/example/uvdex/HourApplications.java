@@ -23,7 +23,6 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
-import java.util.Calendar;
 
 public class HourApplications extends Fragment {
 
@@ -39,14 +38,14 @@ public class HourApplications extends Fragment {
         b.putString(ARG_UID, uid);
         b.putString(ARG_DATE, dateKey);
         f.setArguments(b);
-        return f;
+        return f;                              //
 
     }
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState){
 
         View view = inflater.inflate(R.layout.fragment_stats_hour, container, false);
-        BarChart hourChart = view.findViewById(R.id.hourChart);
+        BarChart hourChart = view.findViewById(R.id.dayChart);
 
         Bundle args = getArguments();
         if (args == null) return view;
@@ -58,29 +57,32 @@ public class HourApplications extends Fragment {
         return view;
     }
 
+
     @SuppressLint("DefaultLocale")
     private void loadHourlyChart(String uid, String datekey, BarChart hchart){
 
         DatabaseReference ref = FirebaseDatabase.getInstance()
                 .getReference("sunscreen_stats")
                 .child(uid)
-                .child(datekey);// each user has their node
+                .child(datekey);
 
         ref.get().addOnSuccessListener(snapshot -> {
 
-            // bucket counts per hour
             int[] hourCounts = new int[24];
 
-            for (DataSnapshot app : snapshot.getChildren()) {
-                Long ts = app.getValue(Long.class);
-                if (ts == null) continue;
+            // FIXED — read from applications list
+            DataSnapshot appsNode = snapshot.child("applications");
+                for (DataSnapshot app : appsNode.getChildren()) {
+                    Long ts = app.child("time").getValue(Long.class);
+                    if (ts == null) continue;
 
-                ZonedDateTime time = Instant.ofEpochMilli(ts)
-                        .atZone(ZoneId.systemDefault());
+                    ZonedDateTime time = Instant.ofEpochMilli(ts)
+                            .atZone(ZoneId.systemDefault());
 
-                int hour = time.getHour();
-                hourCounts[hour]++;
-            }
+                    int hour = time.getHour();
+                    hourCounts[hour]++;
+                }
+
             ArrayList<BarEntry> h_entries = new ArrayList<>();
             ArrayList<String> labels = new ArrayList<>();
 
@@ -89,7 +91,7 @@ public class HourApplications extends Fragment {
                 labels.add(String.format("%02d:00", h));
             }
 
-            BarDataSet set = new BarDataSet(h_entries,datekey);
+            BarDataSet set = new BarDataSet(h_entries, datekey);
             BarData data   = new BarData(set);
             hchart.setData(data);
 
@@ -97,11 +99,10 @@ public class HourApplications extends Fragment {
             x.setValueFormatter(new IndexAxisValueFormatter(labels));
             x.setGranularity(1f);
             x.setPosition(XAxis.XAxisPosition.BOTTOM);
+
             hchart.getAxisRight().setEnabled(false);
             hchart.getDescription().setEnabled(false);
-
             hchart.invalidate();
         });
     }
-
 }
