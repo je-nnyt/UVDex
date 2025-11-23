@@ -43,7 +43,6 @@ import java.util.Arrays;
 public class statisticsFragment extends Fragment {
 
     private WebView webView;
-
     public statisticsFragment() {
         // Required empty public constructor
     }
@@ -262,81 +261,112 @@ public class statisticsFragment extends Fragment {
             return null;
         }
     }
-    private void showCalendarDialog(DateTimeFormatter fmt){
+    private void showCalendarDialog(DateTimeFormatter fmt) {
+        if (!isAdded()) return;
         @SuppressLint("InflateParams")
-        View cal = LayoutInflater.from(getContext()).inflate(R.layout.fragment_stats_calendar,null);
+        View cal = LayoutInflater.from(getContext())
+                .inflate(R.layout.fragment_stats_calendar, null);
+
         CalendarView calendarView = cal.findViewById(R.id.calendarView);
-        calendarView.setDate(System.currentTimeMillis(),false,true); // initialization  = today
+
+        // initialize to today
+        calendarView.setDate(System.currentTimeMillis(), false, true);
 
         AlertDialog dialog = new AlertDialog.Builder(getContext())
-                .setTitle("Select a date")
                 .setView(cal)
                 .setNegativeButton("Cancel", null)
                 .create();
 
-        dialog.show();
-
-        calendarView.setOnDateChangeListener((cv, year, month, day) ->{
-            LocalDate picked = LocalDate.of(year, month, day);
-            String datekey = picked.format(fmt);
-
-            dailyapp(datekey);
+        calendarView.setOnDateChangeListener((cv, year, month, dayOfMonth) -> {
+            LocalDate picked = LocalDate.of(year, month + 1, dayOfMonth);
+            String dateKey = picked.format(fmt);
+            dailyapp(dateKey);
             dialog.dismiss();
         });
         dialog.show();
     }
-    private void dailyapp(String datekey){
+
+    private void dailyapp(String dateKey) {
+        if (!isAdded()) return;
 
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
-        if (user == null) return;
+        if (user == null) {
+            return;
+        }
 
-        String uidd = user.getUid();
-
-        DatabaseReference reff = FirebaseDatabase.getInstance().getReference("sunscreen_stats")
-                .child(uidd)
-                .child(datekey)
+        String uid = user.getUid();
+        DatabaseReference ref = FirebaseDatabase.getInstance()
+                .getReference("sunscreen_stats")
+                .child(uid)
+                .child(dateKey)
                 .child("applicationCount");
 
-        reff.addListenerForSingleValueEvent(new ValueEventListener() {
+        ref.addListenerForSingleValueEvent(new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
-                Long count = snapshot.getValue(Long.class);
-                int count_1;
-                if (count == null)count_1 = 0;
-                else count.intValue();
 
-                updatedailyapp(Math.toIntExact(count),datekey);
+                Long countL = snapshot.getValue(Long.class);
+                int count = (countL == null) ? 0 : countL.intValue();
+
+                if (isAdded()) {
+                    updateDailyApp(count, dateKey);
+                }
             }
 
             @Override
             public void onCancelled(@NonNull DatabaseError error) {
-
             }
         });
     }
-    private void updatedailyapp(int count, String datekey){
-        BarChart dailychart = getView().findViewById(R.id.dayChart);
+    private void updateDailyApp(int count, String dateKey) {
+        if (!isAdded()) return;
 
+        View root = getView();
+        if (root == null) return;
+
+        BarChart dailyChart = root.findViewById(R.id.dayChart);
+        if (dailyChart == null) {
+            return;
+        }
+
+        // --- Build 1-bar dataset ---
         ArrayList<BarEntry> entries = new ArrayList<>();
-        entries.add(new BarEntry(0,count));
+        entries.add(new BarEntry(0f, count));
 
-        BarDataSet dataSet = new BarDataSet(entries, "" + datekey);
+        BarDataSet dataSet = new BarDataSet(entries, "Applications on " + dateKey);
         dataSet.setColors(ColorTemplate.COLORFUL_COLORS);
+        dataSet.setValueTextSize(12f);
+        dataSet.setValueTextColor(Color.BLACK);
 
         BarData data = new BarData(dataSet);
+        data.setBarWidth(0.6f);
 
-        XAxis xAxis = dailychart.getXAxis();
-        xAxis.setValueFormatter(new IndexAxisValueFormatter(new String[]{datekey}));
+        dailyChart.clear();
+        dailyChart.setData(data);
+
+        XAxis xAxis = dailyChart.getXAxis();
+        xAxis.setValueFormatter(new IndexAxisValueFormatter(new String[]{dateKey}));
         xAxis.setGranularity(1f);
+        xAxis.setLabelCount(1);
         xAxis.setPosition(XAxis.XAxisPosition.BOTTOM);
         xAxis.setDrawGridLines(false);
 
-        dailychart.getAxisRight().setEnabled(false);
-        dailychart.getDescription().setEnabled(false);
-        dailychart.setFitBars(true);
-        dailychart.setNoDataText("No data for selected date");
 
-        dailychart.invalidate();
+        xAxis.setAxisMinimum(-0.5f);
+        xAxis.setAxisMaximum(0.5f);
+        dailyChart.getAxisRight().setEnabled(false);
+        dailyChart.getDescription().setEnabled(false);
+        dailyChart.setFitBars(true);
+        dailyChart.setNoDataText("-");
+        dailyChart.animateY(800);
+        dailyChart.setScaleEnabled(false);
+        dailyChart.setPinchZoom(false);
+        dailyChart.setDoubleTapToZoomEnabled(false);
+
+
+        dailyChart.notifyDataSetChanged();
+        dailyChart.invalidate();
+
     }
 
 }

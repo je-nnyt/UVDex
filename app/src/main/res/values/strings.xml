@@ -10,4 +10,6 @@
     <string name="calendar">"Calendar "</string>
     <string name="calendarText">Pick a date to view applications statistics</string>
     <string name="application">Application for the day</string>
+    <string name="dailyapplication">Daily Application</string>
+    <string name="open_calendar">Open calendar</string>
 </resources>
