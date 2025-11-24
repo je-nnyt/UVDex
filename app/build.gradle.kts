@@ -1,3 +1,5 @@
+
+
 plugins {
     alias(libs.plugins.android.application)
     id ("com.google.gms.google-services")
@@ -43,10 +45,18 @@ dependencies {
     implementation(platform("com.google.firebase:firebase-bom:34.4.0"))
     implementation("com.google.firebase:firebase-auth:21.0.1")
     implementation("com.google.firebase:firebase-firestore:24.0.1")
+    implementation ("com.google.firebase:firebase-database")
+
     implementation("com.google.android.material:material:1.6.0")
 
     implementation("com.google.firebase:firebase-auth")
     implementation("com.google.firebase:firebase-firestore")
+
+    //Add the work library manager for reliable background tasks
+    implementation("androidx.work:work-runtime:2.9.0")
+    // Add this line inside your dependencies block
+// Add this line inside your dependencies block
+    implementation("com.google.guava:guava:33.2.1-android")
 
     implementation(libs.appcompat)
     implementation(libs.material)
@@ -54,7 +64,13 @@ dependencies {
     implementation(libs.constraintlayout)
     implementation(libs.firebase.firestore)
     implementation(libs.firebase.database)
+    implementation(libs.fragment)
     testImplementation(libs.junit)
     androidTestImplementation(libs.ext.junit)
     androidTestImplementation(libs.espresso.core)
+
+    // for Chart on Statistics page
+    implementation (libs.mpandroidchart)
+
+
 }

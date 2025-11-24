@@ -2,7 +2,15 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
 
@@ -16,23 +24,38 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.UVDexApp">
+
         <activity
-            android:name=".LogInActivity"
+            android:name=".Authentication.ForgotPasswordActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".Authentication.LogInActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
-
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
         <activity
-            android:name=".SignUpActivity"
-            android:label="SignUpActivity"/>
+            android:name=".Authentication.SignUpActivity"
+            android:label="SignUpActivity"
+            android:exported="false" />
+
         <activity
             android:name=".MainActivity"
-            android:label="MainActivity"/>
-    </application>
+            android:label="MainActivity"
+            android:windowSoftInputMode="adjustPan"
+            android:exported="false" /> <receiver android:name=".SmartReminders.AlarmReceiver"
+        android:enabled="true"
+        android:exported="false" />
 
+        <service
+            android:name=".SmartReminders.UVMonitoringService"
+            android:enabled="true"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" /> </application>
 
 
 </manifest>
