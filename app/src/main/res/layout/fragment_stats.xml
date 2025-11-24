@@ -28,19 +28,22 @@
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="12dp"
                 android:fontFamily="@font/syncopate_bold"
-                android:text="@string/daily_application"
+                android:text="Statistics"
                 android:textColor="@color/black"
                 android:textSize="34sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tvRange"
-                android:layout_width="wrap_content"
+                android:layout_width="373dp"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="16dp"
-                android:text="@string/time_period_appl"
-                android:textColor="@android:color/holo_orange_dark"
-                android:textSize="14sp" />
+                android:fontFamily="sans-serif-black"
+                android:text="THIS WEEK APPLICATION COUNT"
+                android:textAlignment="center"
+                android:textColor="@color/primary"
+                android:textSize="16sp"
+                android:textStyle="bold" />
 
             <com.github.mikephil.charting.charts.BarChart
                 android:id="@+id/barChart"
@@ -48,13 +51,16 @@
                 android:layout_height="260dp"
                 android:layout_marginBottom="24dp"
                 android:background="@android:color/white" />
+
             <TextView
                 android:id="@+id/uvChartxt"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text = "@string/uvChart_text"
-                android:textColor="@android:color/holo_orange_dark"
-                android:textSize="14sp"/>
+                android:fontFamily="sans-serif-black"
+                android:text="THIS WEEK UV INDICES"
+                android:textAlignment="center"
+                android:textColor="@color/primary"
+                android:textSize="16sp" />
 
             <com.github.mikephil.charting.charts.BarChart
                 android:id="@+id/uvIndexValueChart"
@@ -78,12 +84,12 @@
         android:id="@+id/floatingActionButton6"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_alignParentBottom="true"
         android:layout_alignParentEnd="true"
+        android:layout_alignParentBottom="true"
         android:layout_margin="16dp"
+        android:contentDescription="@string/open_calendar"
         android:src="@drawable/outline_calendar_month_24"
-        android:tint="@android:color/white"
-        app:backgroundTint="@android:color/holo_orange_dark"
-        android:contentDescription="@string/open_calendar" />
+        android:tint="@color/black"
+        app:backgroundTint="@color/primary" />
 
 </RelativeLayout>
