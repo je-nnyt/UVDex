@@ -4,24 +4,14 @@ import android.annotation.SuppressLint;
 import android.app.AlertDialog;
 import android.graphics.Color;
 import android.os.Bundle;
-import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.WebView;
 import android.widget.CalendarView;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.fragment.app.Fragment;
-
-import com.github.mikephil.charting.data.Entry;
-import com.github.mikephil.charting.highlight.Highlight;
-import com.github.mikephil.charting.listener.OnChartValueSelectedListener;
-import com.google.android.material.floatingactionbutton.FloatingActionButton;
-import com.google.firebase.auth.FirebaseAuth;
-import com.google.firebase.auth.FirebaseUser;
-import com.google.firebase.database.*;
 
 import com.github.mikephil.charting.charts.BarChart;
 import com.github.mikephil.charting.components.XAxis;
@@ -30,6 +20,15 @@ import com.github.mikephil.charting.data.BarDataSet;
 import com.github.mikephil.charting.data.BarEntry;
 import com.github.mikephil.charting.formatter.IndexAxisValueFormatter;
 import com.github.mikephil.charting.utils.ColorTemplate;
+import com.google.android.material.floatingactionbutton.FloatingActionButton;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.database.DataSnapshot;
+import com.google.firebase.database.DatabaseError;
+import com.google.firebase.database.DatabaseReference;
+import com.google.firebase.database.FirebaseDatabase;
+import com.google.firebase.database.Query;
+import com.google.firebase.database.ValueEventListener;
 
 import java.time.DayOfWeek;
 import java.time.Instant;
@@ -43,6 +42,7 @@ import java.util.Arrays;
 public class statisticsFragment extends Fragment {
 
     private WebView webView;
+
     public statisticsFragment() {
         // Required empty public constructor
     }
@@ -54,7 +54,6 @@ public class statisticsFragment extends Fragment {
         View view = inflater.inflate(R.layout.fragment_stats, container, false);
         BarChart barChart = view.findViewById(R.id.barChart);
         BarChart uvChart = view.findViewById(R.id.uvIndexValueChart);
-
 
         FirebaseAuth auth = FirebaseAuth.getInstance();
         FirebaseUser user = auth.getCurrentUser();
@@ -74,17 +73,19 @@ public class statisticsFragment extends Fragment {
                 .child(uid); // each user has their node
 
         ZonedDateTime now = ZonedDateTime.now(ZoneId.systemDefault());
-        ZonedDateTime weekStart = now.with(java.time.temporal.TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+        ZonedDateTime weekStart = now
+                .with(java.time.temporal.TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
                 .toLocalDate().atStartOfDay(ZoneId.systemDefault());
         ZonedDateTime weekEnd = weekStart.plusDays(7);
 
         ZonedDateTime temp = weekStart;
         DateTimeFormatter fmt = DateTimeFormatter.ofPattern("yyyy-MM-dd");
-        for (int i = 0; i < 7; i++){
+        for (int i = 0; i < 7; i++) {
             dateKeys[i] = temp.format(fmt);
             temp = temp.plusDays(1);
         }
 
+        // -------- Weekly sunscreen applications chart --------
         ref.get().addOnSuccessListener(snapshot -> {
             Arrays.fill(counts, 0);
 
@@ -141,16 +142,11 @@ public class statisticsFragment extends Fragment {
             barChart.setClickable(true);
         });
 
-
-        // ----------------- For Display -----------------------//
+        // ----------------- Calendar FAB (for daily view) ----------------------- //
         FloatingActionButton fabCalendar = view.findViewById(R.id.floatingActionButton6);
+        fabCalendar.setOnClickListener(v -> showCalendarDialog(fmt));
 
-        fabCalendar.setOnClickListener(v -> {
-            showCalendarDialog(fmt);
-        });
-
-
-        // ------------------------- UV Chart code ----------------------------------------//
+        // ------------------------- Weekly UV Chart code ----------------------------------------//
         DatabaseReference samplesRef = FirebaseDatabase.getInstance()
                 .getReference("readings").child(uid).child("samples");
 
@@ -175,27 +171,25 @@ public class statisticsFragment extends Fragment {
                     Long tsL = sampleNode.child("ts").getValue(Long.class);
 
                     if (uviD == null || tsL == null) {
-                        // try alternate keys (some code wrote "uvi" as Float or Number)
                         Object uviObj = sampleNode.child("uvi").getValue();
                         if (uviObj instanceof Number) {
                             uviD = ((Number) uviObj).doubleValue();
                         } else {
-                            continue; // skip if no uvi
+                            continue;
                         }
                         Object tsObj = sampleNode.child("ts").getValue();
                         if (tsObj instanceof Number) {
                             tsL = ((Number) tsObj).longValue();
                         } else {
-                            continue; // skip if no ts
+                            continue;
                         }
                     }
 
-                    // convert timestamp -> local date -> day index
                     ZonedDateTime when = Instant.ofEpochMilli(tsL).atZone(ZoneId.systemDefault());
                     if (!when.isBefore(weekStart) && when.isBefore(weekEnd)) {
                         int idx = dayIndexMon0(when.getDayOfWeek());
                         float uvi = uviD.floatValue();
-                        // compute daily MAX (change here to compute average if you want)
+                        // daily MAX
                         if (uvi > uvCounts[idx]) uvCounts[idx] = uvi;
                     }
                 }
@@ -231,6 +225,7 @@ public class statisticsFragment extends Fragment {
         return view;
     }
 
+    // ---------- Styling for weekly charts ----------
     private void styleAxis(BarChart chart, String[] days) {
         XAxis x = chart.getXAxis();
         x.setValueFormatter(new IndexAxisValueFormatter(days));
@@ -248,6 +243,7 @@ public class statisticsFragment extends Fragment {
         chart.setPinchZoom(false);
         chart.setDoubleTapToZoomEnabled(false);
     }
+
     private int dayIndexMon0(DayOfWeek dow) {
         // Mon=1 .. Sun=7 -> 0..6
         return (dow.getValue() + 6) % 7;
@@ -255,12 +251,14 @@ public class statisticsFragment extends Fragment {
 
     private ZonedDateTime parseDateKeyAsZdt(String key, ZoneId zone) {
         try {
-            java.time.LocalDate d = java.time.LocalDate.parse(key, DateTimeFormatter.ISO_LOCAL_DATE);
+            LocalDate d = LocalDate.parse(key, DateTimeFormatter.ISO_LOCAL_DATE);
             return d.atStartOfDay(zone);
         } catch (Exception ignore) {
             return null;
         }
     }
+
+    // ---------- Calendar + daily chart (combined Apps + UV) ----------
     private void showCalendarDialog(DateTimeFormatter fmt) {
         if (!isAdded()) return;
         @SuppressLint("InflateParams")
@@ -301,6 +299,7 @@ public class statisticsFragment extends Fragment {
                 .child(dateKey)
                 .child("applicationCount");
 
+        // First: get sunscreen application count
         ref.addListenerForSingleValueEvent(new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
@@ -309,16 +308,82 @@ public class statisticsFragment extends Fragment {
                 int count = (countL == null) ? 0 : countL.intValue();
 
                 if (isAdded()) {
-                    updateDailyApp(count, dateKey);
+                    // After we know count, fetch UV max for that day
+                    fetchDailyUvAndUpdate(count, dateKey);
                 }
             }
 
             @Override
             public void onCancelled(@NonNull DatabaseError error) {
+                // If sunscreen read fails, still try UV with count=0
+                if (isAdded()) {
+                    fetchDailyUvAndUpdate(0, dateKey);
+                }
             }
         });
     }
-    private void updateDailyApp(int count, String dateKey) {
+
+    /**
+     * Fetches the max UV index for the given dateKey and then updates the daily chart
+     * with BOTH: sunscreen applications + UV max.
+     */
+    private void fetchDailyUvAndUpdate(int appCount, String dateKey) {
+        if (!isAdded()) return;
+
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        if (user == null) return;
+
+        String uid = user.getUid();
+
+        ZoneId zone = ZoneId.systemDefault();
+        // dateKey format is yyyy-MM-dd which matches ISO_LOCAL_DATE
+        LocalDate date = LocalDate.parse(dateKey);
+        ZonedDateTime dayStart = date.atStartOfDay(zone);
+        ZonedDateTime dayEnd = dayStart.plusDays(1);
+
+        long startMs = dayStart.toInstant().toEpochMilli();
+        long endMs = dayEnd.toInstant().toEpochMilli() - 1;
+
+        DatabaseReference samplesRef = FirebaseDatabase.getInstance()
+                .getReference("readings")
+                .child(uid)
+                .child("samples");
+
+        Query dayQuery = samplesRef.orderByChild("ts").startAt(startMs).endAt(endMs);
+
+        dayQuery.addListenerForSingleValueEvent(new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+                double maxUv = 0.0;
+
+                for (DataSnapshot sampleNode : snapshot.getChildren()) {
+                    Object uviObj = sampleNode.child("uvi").getValue();
+                    if (!(uviObj instanceof Number)) continue;
+                    double uvi = ((Number) uviObj).doubleValue();
+                    if (uvi > maxUv) maxUv = uvi;
+                }
+
+                if (isAdded()) {
+                    updateDailyApp(appCount, (float) maxUv, dateKey);
+                }
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {
+                if (isAdded()) {
+                    // If UV read fails, just show applications and UV = 0
+                    updateDailyApp(appCount, 0f, dateKey);
+                }
+            }
+        });
+    }
+
+    /**
+     * Updates the daily bar chart with TWO bars:
+     *  - X=0 -> sunscreen applications count
+     *  - X=1 -> max UV index for that day
+     */
+    private void updateDailyApp(int count, float maxUv, String dateKey) {
         if (!isAdded()) return;
 
         View root = getView();
@@ -330,9 +395,11 @@ public class statisticsFragment extends Fragment {
         }
 
         ArrayList<BarEntry> entries = new ArrayList<>();
-        entries.add(new BarEntry(0f, count));
+        entries.add(new BarEntry(0f, count));   // applications
+        entries.add(new BarEntry(1f, maxUv));   // UV max
 
-        BarDataSet dataSet = new BarDataSet(entries, "Applications on " + dateKey);
+        BarDataSet dataSet = new BarDataSet(entries,
+                "Applications & UV on " + dateKey);
         dataSet.setColors(ColorTemplate.COLORFUL_COLORS);
         dataSet.setValueTextSize(12f);
         dataSet.setValueTextColor(Color.BLACK);
@@ -344,16 +411,18 @@ public class statisticsFragment extends Fragment {
         dailyChart.clear();
         dailyChart.setData(data);
 
+        String[] labels = new String[]{"Apps", "UV max"};
+
         XAxis xAxis = dailyChart.getXAxis();
-        xAxis.setValueFormatter(new IndexAxisValueFormatter(new String[]{dateKey}));
+        xAxis.setValueFormatter(new IndexAxisValueFormatter(labels));
         xAxis.setGranularity(1f);
-        xAxis.setLabelCount(1);
+        xAxis.setLabelCount(2);
         xAxis.setPosition(XAxis.XAxisPosition.BOTTOM);
         xAxis.setDrawGridLines(false);
-
-
         xAxis.setAxisMinimum(-0.5f);
-        xAxis.setAxisMaximum(0.5f);
+        xAxis.setAxisMaximum(1.5f);
+
+        dailyChart.getAxisLeft().setAxisMinimum(0f);
         dailyChart.getAxisRight().setEnabled(false);
         dailyChart.getDescription().setEnabled(false);
         dailyChart.setFitBars(true);
@@ -363,10 +432,7 @@ public class statisticsFragment extends Fragment {
         dailyChart.setPinchZoom(false);
         dailyChart.setDoubleTapToZoomEnabled(false);
 
-
         dailyChart.notifyDataSetChanged();
         dailyChart.invalidate();
-
     }
-
 }
