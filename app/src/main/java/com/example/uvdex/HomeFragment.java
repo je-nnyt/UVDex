@@ -782,6 +782,15 @@ public class HomeFragment extends Fragment {
                     Long updatedLong = currentData.getValue(Long.class);
                     if (updatedLong != null) {
                         int updated = updatedLong.intValue();   // convert
+                        if (updated % 10 == 0 && updated != 0) {
+                            if (isAdded()) {
+                                Toast.makeText(
+                                        getContext(),
+                                        "🎉 Congratulations! You've reached Level " + ((updated / 10) + 1) + "!",
+                                        Toast.LENGTH_LONG
+                                ).show();
+                            }
+                        }
                         updateLevelAndPoints(updated);
                     }
                 }else if (error != null) {
@@ -832,13 +841,6 @@ public class HomeFragment extends Fragment {
         pointsText.setText(" Points: " + points);
 
         // ✔ Only show toast when crossing multiples of 10
-        if (totalApplications % 10 == 0 && totalApplications != 0) {
-            Toast.makeText(
-                    getContext(),
-                    "🎉 Congratulations! You've reached Level " + level + "!",
-                    Toast.LENGTH_LONG
-            ).show();
-        }
     }
 
     private void restartTimerWithNewFrequency(){
