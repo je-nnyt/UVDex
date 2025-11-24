@@ -1,6 +1,8 @@
 package com.example.uvdex;
 
+import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.os.Bundle;
 
 import androidx.appcompat.app.AlertDialog;
@@ -15,11 +17,15 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.ImageButton;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
+import androidx.work.OneTimeWorkRequest;
+import androidx.work.WorkManager;
 
+import com.example.uvdex.Authentication.LogInActivity;
 import com.google.android.material.button.MaterialButton;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
@@ -30,6 +36,9 @@ import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.ValueEventListener;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.database.MutableData;
+
+import com.google.firebase.database.Transaction;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -40,10 +49,10 @@ import java.util.Map;
 
 public class HomeFragment extends Fragment {
 
-    private TextView welcomeText, nameText, uvIndexValue, riskLevel, sunscreenReminder, countdownTimer;
+    private TextView welcomeText, nameText, uvIndexValue, riskLevel, recommendationsText, countdownTimer;
     private MaterialButton sunscreenButton;
-    private Button logoutBtn;
-    private Button infoBtn;
+    private ImageButton logoutBtn,infoBtn;
+
     private FirebaseAuth mAuth;
 
     private FirebaseFirestore db;
@@ -58,10 +67,17 @@ public class HomeFragment extends Fragment {
     private boolean isTimerRunning = false;
 
     private TextView lastAppliedText;
+    private int currentFrequencyHours = 2;
+    private int currentFrequencyMinutes = 0;
+    private TextView levelText, pointsText;
+
+    public static final String ACTION_UV_UPDATE = "com.example.uvdex.UV_UPDATE";
+    public static final String EXTRA_UV_VALUE = "extra_uv_value";
 
     public HomeFragment() {
         // Required empty public constructor
     }
+
 
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container,
@@ -79,6 +95,11 @@ public class HomeFragment extends Fragment {
         setupSunscreenButton();
         loadLastApplicationTime();
         setupInfoButton();
+        loadFrequencySetting();
+        loadUserLevel();
+
+
+
         uvRepo = new UvRepository();
         uvRepo.start(new UvRepository.UvCallback() {
             @Override
@@ -87,14 +108,24 @@ public class HomeFragment extends Fragment {
                 if (!isAdded()) return;
 
                 if (uvi == null) {
-                    // treat no data as 0.0
+                     // treat no data as 0.0
                     uvIndexValue.setText("0.0");
-                    updateRiskLevel(0.0);
+                    recommendationsText.setVisibility(View.GONE);
+                    riskLevel.setText("Risk: —");
                     return;
                 }
 
                 uvIndexValue.setText(String.format(java.util.Locale.US, "%.1f", uvi));
                 updateRiskLevel(uvi);
+
+                //Broadcast the new UV value system-wide
+                if (getContext() != null) {
+                    Intent intent = new Intent(ACTION_UV_UPDATE);
+                    intent.putExtra(EXTRA_UV_VALUE, uvi);
+                    getContext().sendBroadcast(intent);
+                    Log.d("HomeFragment", "Broadcast sent with UV value: " + uvi);
+                }
+
             }
 
             @Override
@@ -124,6 +155,22 @@ public class HomeFragment extends Fragment {
         });
         loadDisplayName();
 
+        getParentFragmentManager().setFragmentResultListener("frequencyUpdate", this, (requestKey, result) -> {
+            boolean shouldRefresh = result.getBoolean("refresh", false);
+            if (shouldRefresh) {
+                if (timer != null) {
+                    timer.cancel();
+                    timer = null;
+                }
+
+                Log.d("FrequencyDebug", "Received frequency update signal");
+                loadFrequencySetting();
+
+                enableSunscreenButton();
+                clearCountdownState();
+            }
+        });
+
         return view;
     }
     @Override
@@ -132,6 +179,7 @@ public class HomeFragment extends Fragment {
         // Check for active countdown when fragment becomes visible
         checkForActiveCountdown();
         loadLastApplicationTime();
+        loadFrequencySetting();
     }
 
     @Override
@@ -154,12 +202,34 @@ public class HomeFragment extends Fragment {
         nameText = view.findViewById(R.id.nameText);
         uvIndexValue = view.findViewById(R.id.uvIndexValue);
         riskLevel = view.findViewById(R.id.riskLevel);
-        sunscreenReminder = view.findViewById(R.id.sunscreenReminder);
         logoutBtn = view.findViewById(R.id.logout);
         sunscreenButton = view.findViewById(R.id.SunscreenButton);
         countdownTimer = view.findViewById(R.id.countdownTimer);
+        recommendationsText = view.findViewById(R.id.recommendationsText);
         lastAppliedText = view.findViewById(R.id.lastAppliedText);
+        levelText = view.findViewById(R.id.levelText);
+        pointsText = view.findViewById(R.id.pointsText);
         infoBtn = view.findViewById(R.id.infopage);
+        // Inflate the custom layout
+//        View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.dialog_info, null);
+//        builder.setView(dialogView);
+//
+//        // Create the dialog
+//        AlertDialog dialog = builder.create();
+//
+//        // Set OK button behavior
+//        MaterialButton okButton = dialogView.findViewById(R.id.ok_button);
+//
+//        okButton.setOnClickListener(v -> {
+//            dialog.dismiss();
+//        });
+//
+//        // Show the dialog
+//        dialog.show();
+//
+//        if (dialog.getWindow() != null) {
+//            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+//        }
     }
     private void setupInfoButton() {
         infoBtn.setOnClickListener(v -> {
@@ -223,6 +293,47 @@ public class HomeFragment extends Fragment {
             checkAndRecordSunscreenApplication();
         });
     }
+    private void loadFrequencySetting() {
+        FirebaseUser currentUser = mAuth.getCurrentUser();
+        if (currentUser == null) return;
+
+        String userId = currentUser.getUid();
+
+        db.collection("users").document(userId).collection("user_preferences")
+                .document("sunscreen_settings")
+                .get()
+                .addOnSuccessListener(documentSnapshot -> {
+                    if (documentSnapshot.exists()) {
+                        // Load both hour and minute frequencies
+                        if (documentSnapshot.contains("sunscreenFrequencyHours")) {
+                            currentFrequencyHours = documentSnapshot.getLong("sunscreenFrequencyHours").intValue();
+                        } else {
+                            currentFrequencyHours = 2; // Default fallback
+                        }
+
+                        if (documentSnapshot.contains("sunscreenFrequencyMinutes")) {
+                            currentFrequencyMinutes = documentSnapshot.getLong("sunscreenFrequencyMinutes").intValue();
+                        } else {
+                            currentFrequencyMinutes = 0; // Default fallback
+                        }
+
+                        Log.d("FrequencyDebug", "Loaded frequency: " + currentFrequencyHours + " hours, " + currentFrequencyMinutes + " minutes");
+
+                        // Update button state with new frequency
+                        updateButtonState();
+                    } else {
+                        // Use default frequency
+                        currentFrequencyHours = 2;
+                        currentFrequencyMinutes = 0;
+                        Log.d("FrequencyDebug", "Using default frequency: " + currentFrequencyHours + " hours");
+                    }
+                })
+                .addOnFailureListener(e -> {
+                    Log.e("FrequencyDebug", "Error loading frequency: " + e.getMessage());
+                    currentFrequencyHours = 2; // Default fallback
+                    currentFrequencyMinutes = 0;
+                });
+    }
 
     private void checkAndRecordSunscreenApplication() {
         String currentUserId = mAuth.getCurrentUser().getUid();
@@ -239,20 +350,21 @@ public class HomeFragment extends Fragment {
 
                     Log.d("SunscreenDebug", "Last application time: " + lastApplicationTime);
                     Log.d("SunscreenDebug", "Application count: " + applicationCount);
+                    Log.d("FrequencyDebug", "Current frequency: " + getFrequencyDisplayText());
 
                     if (lastApplicationTime != null) {
                         long currentTime = System.currentTimeMillis();
                         long timeDiff = currentTime - lastApplicationTime;
-                        long twoHoursInMillis = 2 * 60 * 60 * 1000;
+                        long frequencyInMillis = getTotalFrequencyInMillis();
 
                         Log.d("SunscreenDebug", "Time difference: " + timeDiff + " ms");
-                        Log.d("SunscreenDebug", "2 hours in ms: " + twoHoursInMillis + " ms");
+                        Log.d("SunscreenDebug", "2 hours in ms: " + frequencyInMillis + " ms");
 
-                        if (timeDiff < twoHoursInMillis) {
-                            long remainingTime = twoHoursInMillis - timeDiff;
+                        if (timeDiff < frequencyInMillis) {
+                            long remainingTime = frequencyInMillis - timeDiff;
                             startCountdownTimer(remainingTime);
                             Toast.makeText(getContext(),
-                                    "Please wait until the timer expires to apply again",
+                                    "Please wait " + getFrequencyDisplayText() + " between applications",
                                     Toast.LENGTH_LONG).show();
                             return;
                         }
@@ -260,10 +372,12 @@ public class HomeFragment extends Fragment {
 
                     // Update existing record
                     updateSunscreenRecord(todayDate, (applicationCount != null ? applicationCount : 0) + 1);
+                    updateTotalApplicationsAndLevel();
                 } else {
                     // Create new record for today
                     Log.d("SunscreenDebug", "Creating new record for today");
                     createNewSunscreenRecord(todayDate);
+                    updateTotalApplicationsAndLevel();
                 }
             }
 
@@ -274,6 +388,23 @@ public class HomeFragment extends Fragment {
                 Toast.makeText(getContext(), "Error checking sunscreen data: " + databaseError.getMessage(), Toast.LENGTH_LONG).show();
             }
         });
+    }
+    private long getTotalFrequencyInMillis() {
+        long hoursInMillis = currentFrequencyHours * 60 * 60 * 1000L;
+        long minutesInMillis = currentFrequencyMinutes * 60 * 1000L;
+        return hoursInMillis + minutesInMillis;
+    }
+
+    private String getFrequencyDisplayText() {
+        if (currentFrequencyMinutes > 0 && currentFrequencyHours > 0) {
+            return currentFrequencyHours + " hour(s) " + currentFrequencyMinutes + " minute(s)";
+        } else if (currentFrequencyMinutes > 0) {
+            return currentFrequencyMinutes + " minute(s)";
+        } else if (currentFrequencyHours > 0) {
+            return currentFrequencyHours + " hour(s)";
+        }else{
+            return "2 hour(s)";
+        }
     }
     private void checkForActiveCountdown() {
         // Add null check for countdownRef
@@ -324,9 +455,11 @@ public class HomeFragment extends Fragment {
 
         statsRef.child(date).updateChildren(updateData)
                 .addOnSuccessListener(aVoid -> {
-                    Toast.makeText(getContext(), "Sunscreen application recorded! (Total today: " + newCount + ")", Toast.LENGTH_SHORT).show();
-                    // Start the 3-hour countdown
-                    startCountdownTimer(2 * 60 * 60 * 1000);
+                   Log.d("Sunscreen Record", "Sunscreen application recorded! (Total today: " + newCount );
+                    recordApplicationEvent(date);
+                    startCountdownTimer(getTotalFrequencyInMillis());
+                    loadLastApplicationTime();
+
                 })
                 .addOnFailureListener(e -> {
                     Toast.makeText(getContext(), "Failed to record application", Toast.LENGTH_SHORT).show();
@@ -341,9 +474,10 @@ public class HomeFragment extends Fragment {
 
         statsRef.child(date).setValue(recordData)
                 .addOnSuccessListener(aVoid -> {
+                    recordApplicationEvent(date);
                     Toast.makeText(getContext(), "Sunscreen application recorded!", Toast.LENGTH_SHORT).show();
                     // Start the 3-hour countdown
-                    startCountdownTimer(2 * 60 * 60 * 1000);
+                    startCountdownTimer(getTotalFrequencyInMillis());
                     loadLastApplicationTime();
 
                 })
@@ -374,6 +508,7 @@ public class HomeFragment extends Fragment {
             }
 
             public void onFinish() {
+                if (!isAdded()) return;
                 // Enable button and hide countdown
                 sunscreenButton.setEnabled(true);
                 sunscreenButton.setAlpha(1.0f);
@@ -443,7 +578,7 @@ public class HomeFragment extends Fragment {
         countdownTimer.setText(timeText);
 
         // Update button text to show it's disabled
-        sunscreenButton.setText("Application recorded");
+        sunscreenButton.setText(String.format("Apply again in %s", getFrequencyDisplayText()));
     }
 
     private void updateButtonState() {
@@ -458,11 +593,11 @@ public class HomeFragment extends Fragment {
                     if (lastApplicationTime != null) {
                         long currentTime = System.currentTimeMillis();
                         long timeDiff = currentTime - lastApplicationTime;
-                        long twoHoursInMillis = 2 * 60 * 60 * 1000;
+                        long frequencyInMillis = getTotalFrequencyInMillis();
 
-                        if (timeDiff < twoHoursInMillis) {
+                        if (timeDiff < frequencyInMillis ) {
                             // Start countdown with remaining time
-                            long remainingTime = twoHoursInMillis - timeDiff;
+                            long remainingTime = frequencyInMillis  - timeDiff;
                             startCountdownTimer(remainingTime);
                         } else {
                             // Timer expired, enable button
@@ -535,22 +670,38 @@ public class HomeFragment extends Fragment {
     }
 
     private void updateRiskLevel(double uvIndex) {
-        if (uvIndex >= 8.0) {
-            riskLevel.setText("Risk: HIGH!");
+        //Recommendation Strings
+        String extremeRec= "Avoid being outside! Use SPF 50+ sunscreen Seek shade, wear protective clothing, a hat, and use SPF 50+ sunscreen!";
+        String veryHighRec = " Take extra precautions. Apply SPF 50+! Seek shade and wear protective clothing.";
+        String highRec = "Protection against sun damage is needed. Apply SPF 50+ sunscreen Wear protective clothing, a hat, and sunglasses.";
+        String moderateRec = "Protection is needed. If you are outside, seek shade and wear protective clothing.";
+        String lowRec = "No protection needed! You can safely enjoy the outdoors :)";
+
+        if (uvIndex >= 11.0) {
+            riskLevel.setText("Risk: EXTREME!");
+            riskLevel.setTextColor(getResources().getColor(android.R.color.holo_purple));
+            recommendationsText.setText(extremeRec);
+            recommendationsText.setVisibility(View.VISIBLE);
+        } else if (uvIndex >= 8.0 && uvIndex <=10.0) {
+            riskLevel.setText("Risk: VERY HIGH");
             riskLevel.setTextColor(getResources().getColor(android.R.color.holo_red_dark));
-            sunscreenReminder.setVisibility(View.VISIBLE);
-        } else if (uvIndex >= 6.0) {
-            riskLevel.setText("Risk: MODERATE");
+            recommendationsText.setText(veryHighRec);
+            recommendationsText.setVisibility(View.VISIBLE);
+        } else if (uvIndex >= 6 && uvIndex <= 7) {
+            riskLevel.setText("Risk: HIGH ");
             riskLevel.setTextColor(getResources().getColor(android.R.color.holo_orange_dark));
-            sunscreenReminder.setVisibility(View.VISIBLE);
-        } else if (uvIndex >= 3.0) {
+            recommendationsText.setText(highRec);
+            recommendationsText.setVisibility(View.VISIBLE);
+        } else if (uvIndex >= 3 && uvIndex <= 5){
+            riskLevel.setText("Risk: MODERATE ");
+            riskLevel.setTextColor(getResources().getColor(android.R.color.holo_orange_light));
+            recommendationsText.setText(moderateRec);
+            recommendationsText.setVisibility(View.VISIBLE);
+        }else {
             riskLevel.setText("Risk: LOW");
             riskLevel.setTextColor(getResources().getColor(android.R.color.holo_green_dark));
-            sunscreenReminder.setVisibility(View.VISIBLE);
-        } else {
-            riskLevel.setText("Risk: MINIMAL");
-            riskLevel.setTextColor(getResources().getColor(android.R.color.darker_gray));
-            sunscreenReminder.setVisibility(View.GONE);
+            recommendationsText.setText(lowRec);
+            recommendationsText.setVisibility(View.VISIBLE);
         }
     }
 
@@ -569,6 +720,8 @@ public class HomeFragment extends Fragment {
                                     //Get display and username from the document
                                     String displayName= document.getString("displayName");
                                     String username = document.getString("username");
+
+                                    if (!isAdded()) return;
 
                                     if(displayName!=null){
                                         nameText.setText(displayName);
@@ -614,6 +767,132 @@ public class HomeFragment extends Fragment {
     private String formatTimestampToTime(long timestamp) {
         SimpleDateFormat sdf = new SimpleDateFormat("hh:mm a", Locale.getDefault());
         return sdf.format(new Date(timestamp));
+    }
+
+    //For notifs
+//    private void triggerNotificationCheck(double uvValue) {
+//        Log.d("HomeFragment", "UV received: " + uvValue + " - Storing for notifications");
+//
+//        // Store in SharedPreferences for workers
+//        SharedPreferences prefs = requireContext().getSharedPreferences("UVData", Context.MODE_PRIVATE);
+//        prefs.edit().putFloat("latestUV", (float) uvValue).apply();
+//
+//        // Trigger immediate notification check
+//        OneTimeWorkRequest workRequest = new OneTimeWorkRequest.Builder(UvCheckWorker.class).build();
+//        WorkManager.getInstance(requireContext()).enqueue(workRequest);
+//
+//        Log.d("HomeFragment", "Notification check triggered with UV: " + uvValue);
+//    }
+    private void recordApplicationEvent(String date) {
+        // Create a new event under applications/
+        DatabaseReference eventsRef =
+                statsRef.child(date).child("applications").push();
+
+        Map<String, Object> event = new HashMap<>();
+        // Use server time to avoid phone clock issues
+        event.put("time", com.google.firebase.database.ServerValue.TIMESTAMP);
+
+        eventsRef.setValue(event)
+                .addOnFailureListener(e ->
+                        Log.e("SunscreenDebug", "Failed to record event: " + e.getMessage()));
+    }
+
+    private void updateTotalApplicationsAndLevel() {
+        FirebaseUser currentUser = mAuth.getCurrentUser();
+        if (currentUser == null) return;
+
+        DatabaseReference userStatsRef = FirebaseDatabase.getInstance()
+                .getReference("users")
+                .child(currentUser.getUid())
+                .child("totalApplications");
+
+        userStatsRef.runTransaction(new Transaction.Handler() {
+            @NonNull
+            @Override
+            public Transaction.Result doTransaction(@NonNull MutableData currentData) {
+
+                Long currentValue = currentData.getValue(Long.class);
+                if (currentValue == null) currentValue = 0L;
+
+                currentValue++;   // increment
+                currentData.setValue(currentValue);
+
+                return Transaction.success(currentData);
+            }
+
+            @Override
+            public void onComplete(DatabaseError error, boolean committed, DataSnapshot currentData) {
+                if (committed && currentData != null) {
+                    Long updatedLong = currentData.getValue(Long.class);
+                    if (updatedLong != null) {
+                        int updated = updatedLong.intValue();   // convert
+                        if (updated % 10 == 0 && updated != 0) {
+                            if (isAdded()) {
+                                Toast.makeText(
+                                        getContext(),
+                                        "🎉 Congratulations! You've reached Level " + ((updated / 10) + 1) + "!",
+                                        Toast.LENGTH_LONG
+                                ).show();
+                            }
+                        }
+                        updateLevelAndPoints(updated);
+                        Log.d("PointsDebug", "Points updated: " + updated);
+                    }
+                }else if (error != null) {
+                    Log.e("PointsDebug", "Transaction failed: " + error.getMessage());
+                }
+            }
+        });
+    }
+
+    private void loadUserLevel() {
+        FirebaseUser currentUser = mAuth.getCurrentUser();
+        if (currentUser == null) return;
+
+        DatabaseReference ref = FirebaseDatabase.getInstance()
+                .getReference("users")
+                .child(currentUser.getUid())
+                .child("totalApplications");
+
+        ref.addValueEventListener(new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+                Long totalLong = snapshot.getValue(Long.class);
+                if (totalLong == null) totalLong = 0L;
+
+                int total = totalLong.intValue();   // convert Long → int
+
+                updateLevelAndPoints(total);
+                Log.d("PointsDebug", "Loaded points: " + total);
+
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {}
+        });
+    }
+
+
+    private void updateLevelAndPoints(int totalApplications) {
+        if (!isAdded()) return;
+
+        // ✔ Level increases every 10 clicks
+        int level = (totalApplications / 10) + 1;
+
+        // ✔ Points NEVER reset — total points = totalApplications
+        int points = totalApplications;
+
+        levelText.setText(" Level " + level);
+        pointsText.setText(" Points: " + points);
+
+        // ✔ Only show toast when crossing multiples of 10
+    }
+
+    private void restartTimerWithNewFrequency(){
+        if(timer!=null){
+            timer.cancel();
+        }
+        updateButtonState();
     }
 
 

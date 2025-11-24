@@ -49,12 +49,19 @@ dependencies {
     implementation("com.google.firebase:firebase-auth")
     implementation("com.google.firebase:firebase-firestore")
 
+    //Add the work library manager for reliable background tasks
+    implementation("androidx.work:work-runtime:2.9.0")
+    // Add this line inside your dependencies block
+// Add this line inside your dependencies block
+    implementation("com.google.guava:guava:33.2.1-android")
+
     implementation(libs.appcompat)
     implementation(libs.material)
     implementation(libs.activity)
     implementation(libs.constraintlayout)
     implementation(libs.firebase.firestore)
     implementation(libs.firebase.database)
+    implementation(libs.fragment)
     testImplementation(libs.junit)
     androidTestImplementation(libs.ext.junit)
     androidTestImplementation(libs.espresso.core)

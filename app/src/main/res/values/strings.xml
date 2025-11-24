@@ -4,7 +4,6 @@
     <string name="hello_blank_fragment">Hello blank fragment</string>
     <string name="sunscreen">Sunscreen</string>
     <string name="time_period_appl">This Week</string>
-    <string name="daily_application">Daily Application</string>
     <string name="app_usage_instructions">
     • The UV Index shows current ultraviolet radiation levels in your area\n\n
     • Risk Levels:\n
@@ -20,4 +19,12 @@
     • You can change your display name from the profile\n\n
     • You can add a reminder from the notification page that will tell you to wear sunscreen if it reaches the UV Index threshold you have set or if it the frequency you have chosen has elapsed. This will only be active during the time you have set as your active alert hours.\n\n
 </string>
+    <string name="Hour_view">Calendar view for daily applications</string>
+    <string name="calendar">"Calendar "</string>
+    <string name="calendarText">Pick a date to view applications statistics</string>
+    <string name="application">Application for the day</string>
+    <string name="open_calendar">Open calendar</string>
+    <string name="daily_application"> Current week sunscreen application</string>
+    <string name="statistics">Statistics</string>
+    <string name="uvChart_text">Current week UV indices</string>
 </resources>
