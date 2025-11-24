@@ -79,9 +79,8 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
-    /**
-     * Check if user has an existing enabled alarm and start service ONLY if permissions granted
-     */
+
+    // Check if user has an existing alarm and auto-start service ONLY if permissions granted
     private void checkAndStartServiceForExistingAlarm() {
         FirebaseUser currentUser = FirebaseAuth.getInstance().getCurrentUser();
         if (currentUser == null) return;

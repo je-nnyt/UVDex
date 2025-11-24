@@ -22,8 +22,6 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
-import androidx.work.OneTimeWorkRequest;
-import androidx.work.WorkManager;
 
 import com.example.uvdex.Authentication.LogInActivity;
 import com.google.android.material.button.MaterialButton;
@@ -281,45 +279,52 @@ public class HomeFragment extends Fragment {
         });
     }
     private void loadFrequencySetting() {
-        FirebaseUser currentUser = mAuth.getCurrentUser();
-        if (currentUser == null) return;
+        try {
+            FirebaseUser currentUser = mAuth.getCurrentUser();
+            if (currentUser == null) {
+                Log.e("HomeFragment", "User is null in loadFrequencySetting");
+                return;
+            }
 
-        String userId = currentUser.getUid();
+            String userId = currentUser.getUid();
 
-        db.collection("users").document(userId).collection("user_preferences")
-                .document("sunscreen_settings")
-                .get()
-                .addOnSuccessListener(documentSnapshot -> {
-                    if (documentSnapshot.exists()) {
-                        // Load both hour and minute frequencies
-                        if (documentSnapshot.contains("sunscreenFrequencyHours")) {
-                            currentFrequencyHours = documentSnapshot.getLong("sunscreenFrequencyHours").intValue();
+            db.collection("users").document(userId).collection("user_preferences")
+                    .document("sunscreen_settings")
+                    .get()
+                    .addOnSuccessListener(documentSnapshot -> {
+                        if (documentSnapshot.exists()) {
+                            // Load both hour and minute frequencies
+                            if (documentSnapshot.contains("sunscreenFrequencyHours")) {
+                                currentFrequencyHours = documentSnapshot.getLong("sunscreenFrequencyHours").intValue();
+                            } else {
+                                currentFrequencyHours = 2; // Default fallback
+                            }
+
+                            if (documentSnapshot.contains("sunscreenFrequencyMinutes")) {
+                                currentFrequencyMinutes = documentSnapshot.getLong("sunscreenFrequencyMinutes").intValue();
+                            } else {
+                                currentFrequencyMinutes = 0; // Default fallback
+                            }
+
+                            Log.d("FrequencyDebug", "Loaded frequency: " + currentFrequencyHours + " hours, " + currentFrequencyMinutes + " minutes");
+
+                            // Update button state with new frequency
+                            updateButtonState();
                         } else {
-                            currentFrequencyHours = 2; // Default fallback
+                            // Use default frequency
+                            currentFrequencyHours = 2;
+                            currentFrequencyMinutes = 0;
+                            Log.d("FrequencyDebug", "Using default frequency: " + currentFrequencyHours + " hours");
                         }
-
-                        if (documentSnapshot.contains("sunscreenFrequencyMinutes")) {
-                            currentFrequencyMinutes = documentSnapshot.getLong("sunscreenFrequencyMinutes").intValue();
-                        } else {
-                            currentFrequencyMinutes = 0; // Default fallback
-                        }
-
-                        Log.d("FrequencyDebug", "Loaded frequency: " + currentFrequencyHours + " hours, " + currentFrequencyMinutes + " minutes");
-
-                        // Update button state with new frequency
-                        updateButtonState();
-                    } else {
-                        // Use default frequency
-                        currentFrequencyHours = 2;
+                    })
+                    .addOnFailureListener(e -> {
+                        Log.e("FrequencyDebug", "Error loading frequency: " + e.getMessage());
+                        currentFrequencyHours = 2; // Default fallback
                         currentFrequencyMinutes = 0;
-                        Log.d("FrequencyDebug", "Using default frequency: " + currentFrequencyHours + " hours");
-                    }
-                })
-                .addOnFailureListener(e -> {
-                    Log.e("FrequencyDebug", "Error loading frequency: " + e.getMessage());
-                    currentFrequencyHours = 2; // Default fallback
-                    currentFrequencyMinutes = 0;
-                });
+                    });
+        } catch (Exception e) {
+            Log.e("HomeFragment", "Error in loadFrequencySetting: " + e.getMessage());
+        }
     }
 
     private void checkAndRecordSunscreenApplication() {
@@ -566,50 +571,59 @@ public class HomeFragment extends Fragment {
     }
 
     private void updateButtonState() {
-        String currentUserId = mAuth.getCurrentUser().getUid();
-        String todayDate = getCurrentDate();
 
-        statsRef.child(todayDate).child("lastApplicationTime").addListenerForSingleValueEvent(new ValueEventListener() {
-            @Override
-            public void onDataChange(@NonNull DataSnapshot dataSnapshot) {
-                if (dataSnapshot.exists() && !isTimerRunning) {
-                    Long lastApplicationTime = dataSnapshot.getValue(Long.class);
-                    if (lastApplicationTime != null) {
-                        long currentTime = System.currentTimeMillis();
-                        long timeDiff = currentTime - lastApplicationTime;
-                        long frequencyInMillis = getTotalFrequencyInMillis();
+        try {
+            FirebaseUser currentUser = FirebaseAuth.getInstance().getCurrentUser();
+            if (currentUser == null) {
+                Log.e("HomeFragment", "User is null in HomeFragment");
+                return;
+            }
+            String todayDate = getCurrentDate();
 
-                        if (timeDiff < frequencyInMillis ) {
-                            // Start countdown with remaining time
-                            long remainingTime = frequencyInMillis  - timeDiff;
-                            startCountdownTimer(remainingTime);
-                        } else {
-                            // Timer expired, enable button
-                            sunscreenButton.setEnabled(true);
-                            sunscreenButton.setAlpha(1.0f);
-                            countdownTimer.setVisibility(View.GONE);
-                            sunscreenButton.setText("I applied sunscreen");
+            statsRef.child(todayDate).child("lastApplicationTime").addListenerForSingleValueEvent(new ValueEventListener() {
+                @Override
+                public void onDataChange(@NonNull DataSnapshot dataSnapshot) {
+                    if (dataSnapshot.exists() && !isTimerRunning) {
+                        Long lastApplicationTime = dataSnapshot.getValue(Long.class);
+                        if (lastApplicationTime != null) {
+                            long currentTime = System.currentTimeMillis();
+                            long timeDiff = currentTime - lastApplicationTime;
+                            long frequencyInMillis = getTotalFrequencyInMillis();
+
+                            if (timeDiff < frequencyInMillis) {
+                                // Start countdown with remaining time
+                                long remainingTime = frequencyInMillis - timeDiff;
+                                startCountdownTimer(remainingTime);
+                            } else {
+                                // Timer expired, enable button
+                                sunscreenButton.setEnabled(true);
+                                sunscreenButton.setAlpha(1.0f);
+                                countdownTimer.setVisibility(View.GONE);
+                                sunscreenButton.setText("I applied sunscreen");
+                            }
                         }
+                    } else if (!isTimerRunning) {
+                        // No application today, button is enabled
+                        sunscreenButton.setEnabled(true);
+                        sunscreenButton.setAlpha(1.0f);
+                        countdownTimer.setVisibility(View.GONE);
+                        sunscreenButton.setText("I applied sunscreen");
                     }
-                } else if (!isTimerRunning) {
-                    // No application today, button is enabled
-                    sunscreenButton.setEnabled(true);
-                    sunscreenButton.setAlpha(1.0f);
-                    countdownTimer.setVisibility(View.GONE);
-                    sunscreenButton.setText("I applied sunscreen");
                 }
-            }
 
-            @Override
-            public void onCancelled(@NonNull DatabaseError databaseError) {
-                if (!isTimerRunning) {
-                    sunscreenButton.setEnabled(true);
-                    sunscreenButton.setAlpha(1.0f);
-                    countdownTimer.setVisibility(View.GONE);
-                    sunscreenButton.setText("I applied sunscreen");
+                @Override
+                public void onCancelled(@NonNull DatabaseError databaseError) {
+                    if (!isTimerRunning) {
+                        sunscreenButton.setEnabled(true);
+                        sunscreenButton.setAlpha(1.0f);
+                        countdownTimer.setVisibility(View.GONE);
+                        sunscreenButton.setText("I applied sunscreen");
+                    }
                 }
-            }
-        });
+            });
+        } catch (Exception e) {
+            Log.e("HomeFragment", "error in updateButtonState");
+        }
     }
 
     private String getCurrentDate() {
