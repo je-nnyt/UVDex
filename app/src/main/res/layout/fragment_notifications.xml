@@ -8,16 +8,6 @@
     tools:context=".SmartReminders.NotificationsFragment">
 
     <!-- Floating Action Button - Placed first so it stays on top -->
-    <com.google.android.material.floatingactionbutton.FloatingActionButton
-        android:id="@+id/fabAddAlarm"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_alignParentEnd="true"
-        android:layout_alignParentBottom="true"
-        android:layout_margin="16dp"
-        android:src="@android:drawable/ic_input_add"
-        app:backgroundTint="#F4511E"
-        app:tint="@color/black" />
 
     <!-- ScrollView for content -->
     <ScrollView
@@ -52,12 +42,14 @@
                     android:textSize="34sp"
                     android:textStyle="bold" />
 
-                <ImageView
-                    android:id="@+id/imageView2"
-                    android:layout_width="60dp"
-                    android:layout_height="60dp"
-                    android:layout_marginEnd="16dp"
-                    android:src="@drawable/notif_icon" />
+                <com.google.android.material.floatingactionbutton.FloatingActionButton
+                    android:id="@+id/fabAddAlarm"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_margin="16dp"
+                    android:src="@android:drawable/ic_input_add"
+                    app:backgroundTint="#F4511E"
+                    app:tint="@color/black" />
 
             </LinearLayout>
 

@@ -8,26 +8,31 @@
     android:orientation="vertical"
     android:padding="16dp">
 
+    <!-- Background Container -->
     <RelativeLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:alpha="0.7"
         android:background="@color/black">
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center"
-            android:orientation="vertical"
-            android:padding="28dp">
+        <!-- Your Image - Positioned Higher and Smaller -->
+        <ImageView
+            android:id="@+id/imageView"
+            android:layout_width="200dp"
+            android:layout_height="200dp"
+            android:layout_alignParentTop="true"
+            android:layout_centerHorizontal="true"
+            android:layout_marginTop="60dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/screenshot_2025_11_23_at_3_39_48pm"
+            android:contentDescription="App logo" />
 
-            <ImageView
-                android:id="@+id/imageView"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:backgroundTint="#000000"
-                android:src="@drawable/sun_icon" />
-        </LinearLayout>
+        <!-- Dark overlay for better readability -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="#80000000"
+            android:alpha="0.4" />
+
     </RelativeLayout>
 
     <androidx.cardview.widget.CardView
@@ -35,13 +40,13 @@
         android:layout_height="wrap_content"
         android:layout_alignParentBottom="true"
         android:layout_marginBottom="20dp"
-        app:cardCornerRadius="28dp">
+        app:cardCornerRadius="28dp"
+        app:cardElevation="8dp">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="#B11B1B"
-            android:backgroundTint="#F8F8F8"
+            android:background="@android:color/white"
             android:orientation="vertical"
             android:padding="28dp">
 
@@ -120,7 +125,6 @@
                 android:layout_width="match_parent"
                 android:layout_height="60dp"
                 android:text="Login"
-
                 android:textSize="14sp"
                 app:cornerRadius="32dp" />
 
@@ -152,6 +156,5 @@
             </RelativeLayout>
         </LinearLayout>
     </androidx.cardview.widget.CardView>
-
 
 </RelativeLayout>

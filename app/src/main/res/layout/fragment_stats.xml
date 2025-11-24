@@ -12,8 +12,8 @@
 
     <LinearLayout
         android:id="@+id/layoutGraph"
-        android:layout_width="395dp"
-        android:layout_height="715dp"
+        android:layout_width="wrap_content"
+        android:layout_height="711dp"
         android:background="@android:color/white"
         android:gravity="center_horizontal"
         android:orientation="vertical"
