@@ -441,7 +441,7 @@ public class HomeFragment extends Fragment {
 
         statsRef.child(date).updateChildren(updateData)
                 .addOnSuccessListener(aVoid -> {
-                    Toast.makeText(getContext(), "Sunscreen application recorded! (Total today: " + newCount + ")", Toast.LENGTH_SHORT).show();
+                   Log.d("Sunscreen Record", "Sunscreen application recorded! (Total today: " + newCount );
                     startCountdownTimer(getTotalFrequencyInMillis());
                     loadLastApplicationTime();
 
