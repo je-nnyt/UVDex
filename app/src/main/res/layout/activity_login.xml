@@ -14,7 +14,8 @@
         android:layout_height="match_parent"
         android:background="@color/black">
 
-        <!-- Your Image - Positioned Higher and Smaller -->
+
+        <!-- Logo -->
         <ImageView
             android:id="@+id/imageView"
             android:layout_width="200dp"
@@ -26,7 +27,7 @@
             android:src="@drawable/screenshot_2025_11_23_at_3_39_48pm"
             android:contentDescription="App logo" />
 
-        <!-- Dark overlay for better readability -->
+        <!-- Dark overlay  -->
         <View
             android:layout_width="match_parent"
             android:layout_height="match_parent"
