@@ -84,6 +84,10 @@ public class HomeFragment extends Fragment {
         View view = inflater.inflate(R.layout.fragment_home, container, false);
 
         initializeViews(view);
+        //
+        uvIndexValue.setText("0.0");
+        updateRiskLevel(0.0);
+        //
         setupFirebase();
         loadUserData();
         setupSunscreenButton();
@@ -98,12 +102,17 @@ public class HomeFragment extends Fragment {
         uvRepo.start(new UvRepository.UvCallback() {
             @Override
             public void onValue(Double uvi) {
+
+                if (!isAdded()) return;
+
                 if (uvi == null) {
-                    uvIndexValue.setText("--");
+                     // treat no data as 0.0
+                    uvIndexValue.setText("0.0");
                     recommendationsText.setVisibility(View.GONE);
                     riskLevel.setText("Risk: —");
                     return;
                 }
+
                 uvIndexValue.setText(String.format(java.util.Locale.US, "%.1f", uvi));
                 updateRiskLevel(uvi);
 
@@ -116,11 +125,15 @@ public class HomeFragment extends Fragment {
                 }
 
             }
+
             @Override
             public void onError(@NonNull DatabaseError e) {
-                uvIndexValue.setText("Error");
+                //0.0 instead of showing "Error"
+                uvIndexValue.setText("0.0");
+                updateRiskLevel(0.0);
             }
         });
+
 
         logoutBtn.setOnClickListener(v->
         {
@@ -331,6 +344,7 @@ public class HomeFragment extends Fragment {
         String currentUserId = mAuth.getCurrentUser().getUid();
         String todayDate = getCurrentDate();
 
+
         statsRef.child(todayDate).addListenerForSingleValueEvent(new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot dataSnapshot) {
@@ -447,6 +461,7 @@ public class HomeFragment extends Fragment {
         statsRef.child(date).updateChildren(updateData)
                 .addOnSuccessListener(aVoid -> {
                    Log.d("Sunscreen Record", "Sunscreen application recorded! (Total today: " + newCount );
+                    recordApplicationEvent(date);
                     startCountdownTimer(getTotalFrequencyInMillis());
                     loadLastApplicationTime();
 
@@ -464,6 +479,7 @@ public class HomeFragment extends Fragment {
 
         statsRef.child(date).setValue(recordData)
                 .addOnSuccessListener(aVoid -> {
+                    recordApplicationEvent(date);
                     Toast.makeText(getContext(), "Sunscreen application recorded!", Toast.LENGTH_SHORT).show();
                     // Start the 3-hour countdown
                     startCountdownTimer(getTotalFrequencyInMillis());
@@ -767,6 +783,34 @@ public class HomeFragment extends Fragment {
         return sdf.format(new Date(timestamp));
     }
 
+    //For notifs
+//    private void triggerNotificationCheck(double uvValue) {
+//        Log.d("HomeFragment", "UV received: " + uvValue + " - Storing for notifications");
+//
+//        // Store in SharedPreferences for workers
+//        SharedPreferences prefs = requireContext().getSharedPreferences("UVData", Context.MODE_PRIVATE);
+//        prefs.edit().putFloat("latestUV", (float) uvValue).apply();
+//
+//        // Trigger immediate notification check
+//        OneTimeWorkRequest workRequest = new OneTimeWorkRequest.Builder(UvCheckWorker.class).build();
+//        WorkManager.getInstance(requireContext()).enqueue(workRequest);
+//
+//        Log.d("HomeFragment", "Notification check triggered with UV: " + uvValue);
+//    }
+    private void recordApplicationEvent(String date) {
+        // Create a new event under applications/
+        DatabaseReference eventsRef =
+                statsRef.child(date).child("applications").push();
+
+        Map<String, Object> event = new HashMap<>();
+        // Use server time to avoid phone clock issues
+        event.put("time", com.google.firebase.database.ServerValue.TIMESTAMP);
+
+        eventsRef.setValue(event)
+                .addOnFailureListener(e ->
+                        Log.e("SunscreenDebug", "Failed to record event: " + e.getMessage()));
+    }
+
     private void updateTotalApplicationsAndLevel() {
         FirebaseUser currentUser = mAuth.getCurrentUser();
         if (currentUser == null) return;
@@ -806,6 +850,7 @@ public class HomeFragment extends Fragment {
                             }
                         }
                         updateLevelAndPoints(updated);
+                        Log.d("PointsDebug", "Points updated: " + updated);
                     }
                 }else if (error != null) {
                     Log.e("PointsDebug", "Transaction failed: " + error.getMessage());
