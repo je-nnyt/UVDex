@@ -11,11 +11,7 @@ import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.Query;
 import com.google.firebase.database.ValueEventListener;
 
-/**
- * Reads the latest UVI for the currently signed-in user.
- * Primary path:   readings/{uid}/samples/{autoId} -> { uvi: number, ts: number, device: string, ... }
- * Fallback path:  uv_index (legacy single global value)
- */
+
 public class UvRepository {
 
     public interface UvCallback {
@@ -98,10 +94,7 @@ public class UvRepository {
         fallbackRef.addValueEventListener(fallbackListener);
     }
 
-    /**
-     * Forces the repository to fetch the latest UV reading once.
-     * This is called by the UVMonitoringService when the AlarmManager triggers a check.
-     */
+    
     public void refreshData(UvCallback cb) {
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
         if (user == null) {
