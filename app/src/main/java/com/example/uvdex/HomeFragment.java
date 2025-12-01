@@ -208,26 +208,6 @@ public class HomeFragment extends Fragment {
         levelText = view.findViewById(R.id.levelText);
         pointsText = view.findViewById(R.id.pointsText);
         infoBtn = view.findViewById(R.id.infopage);
-        // Inflate the custom layout
-//        View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.dialog_info, null);
-//        builder.setView(dialogView);
-//
-//        // Create the dialog
-//        AlertDialog dialog = builder.create();
-//
-//        // Set OK button behavior
-//        MaterialButton okButton = dialogView.findViewById(R.id.ok_button);
-//
-//        okButton.setOnClickListener(v -> {
-//            dialog.dismiss();
-//        });
-//
-//        // Show the dialog
-//        dialog.show();
-//
-//        if (dialog.getWindow() != null) {
-//            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
-//        }
     }
     private void setupInfoButton() {
         infoBtn.setOnClickListener(v -> {
@@ -783,20 +763,6 @@ public class HomeFragment extends Fragment {
         return sdf.format(new Date(timestamp));
     }
 
-    //For notifs
-//    private void triggerNotificationCheck(double uvValue) {
-//        Log.d("HomeFragment", "UV received: " + uvValue + " - Storing for notifications");
-//
-//        // Store in SharedPreferences for workers
-//        SharedPreferences prefs = requireContext().getSharedPreferences("UVData", Context.MODE_PRIVATE);
-//        prefs.edit().putFloat("latestUV", (float) uvValue).apply();
-//
-//        // Trigger immediate notification check
-//        OneTimeWorkRequest workRequest = new OneTimeWorkRequest.Builder(UvCheckWorker.class).build();
-//        WorkManager.getInstance(requireContext()).enqueue(workRequest);
-//
-//        Log.d("HomeFragment", "Notification check triggered with UV: " + uvValue);
-//    }
     private void recordApplicationEvent(String date) {
         // Create a new event under applications/
         DatabaseReference eventsRef =

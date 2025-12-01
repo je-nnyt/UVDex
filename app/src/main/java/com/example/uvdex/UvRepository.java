@@ -43,7 +43,7 @@ public class UvRepository {
             @Override
             public void onDataChange(@NonNull DataSnapshot snap) {
                 if (!snap.hasChildren()) {
-                    // No samples yet for this user → try legacy once
+                    // No samples yet for this user, try legacy once
                     tryLegacy(cb);
                     return;
                 }
@@ -75,6 +75,7 @@ public class UvRepository {
         mainQuery.addValueEventListener(mainListener);
     }
 
+    //fix: for fallback
     private void tryLegacy(UvCallback cb) {
         if (fallbackListener != null) return;
 
@@ -85,7 +86,6 @@ public class UvRepository {
                 Double val = snap.getValue(Double.class);
                 cb.onValue(val);
             }
-
             @Override
             public void onCancelled(@NonNull DatabaseError error) {
                 cb.onError(error);
@@ -94,7 +94,6 @@ public class UvRepository {
         fallbackRef.addValueEventListener(fallbackListener);
     }
 
-    
     public void refreshData(UvCallback cb) {
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
         if (user == null) {
@@ -135,7 +134,6 @@ public class UvRepository {
         }
         return latest;
     }
-
     private void handleDataChangeSingleShot(@NonNull DataSnapshot snap, UvCallback cb) {
         if (!snap.hasChildren()) {
             tryLegacySingleShot(cb);

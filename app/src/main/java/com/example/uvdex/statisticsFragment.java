@@ -148,7 +148,7 @@ public class statisticsFragment extends Fragment {
             barChart.setClickable(true);
         });
 
-        // ----------------- Calendar FAB (for daily view) ----------------------- //
+        // ----------------- Calendar FAB (for daily view)  //
         FloatingActionButton fabCalendar = view.findViewById(R.id.floatingActionButton6);
         fabCalendar.setOnClickListener(v -> showCalendarDialog(fmt));
 

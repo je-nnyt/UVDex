@@ -6,7 +6,6 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.util.Log;
-import android.util.Patterns;
 import android.view.View;
 import android.widget.EditText;
 import android.widget.TextView;
@@ -62,8 +61,6 @@ public class SignUpActivity extends AppCompatActivity {
         passwordEditText = findViewById(R.id.password);
         signupButton = findViewById(R.id.signup_button);
         loginTextView=findViewById(R.id.txtLogIn);
-
-
     }
     private void setupClickListeners() {
         //user wants to sign up

@@ -6,7 +6,6 @@ import android.app.TimePickerDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.nfc.Tag;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
@@ -17,10 +16,6 @@ import android.widget.*;
 
 import androidx.annotation.NonNull;
 import androidx.fragment.app.DialogFragment;
-import androidx.work.ExistingPeriodicWorkPolicy;
-import androidx.work.OneTimeWorkRequest;
-import androidx.work.PeriodicWorkRequest;
-import androidx.work.WorkManager;
 
 import com.example.uvdex.R;
 import com.google.firebase.auth.FirebaseAuth;
@@ -29,11 +24,10 @@ import com.google.firebase.firestore.*;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
-import java.util.concurrent.TimeUnit;
 
 import javax.annotation.Nullable;
 
-// Handle alarm settings input and validation
+// Handles alarm settings input and validation
 public class NotificationsDialog extends DialogFragment {
 
     public static final int NUMBER_OF_MINUTES_IN_1_HOUR = 60;
@@ -276,8 +270,7 @@ public class NotificationsDialog extends DialogFragment {
         return true;
     }
 
-    // **FIX 3: This method is now non-static and only creates the map.**
-    // It can now correctly access the 'auth' instance variable.
+    //Saves alarm reminder defined settings to Firestore
     @NonNull
     private  Map<String, Object> saveSettingsFirestore(int uvThreshold, int startTimeInMinutes, int endTimeInMinutes, long frequencyValue, String frequencyUnit, String customMessage) {
         try {
@@ -320,7 +313,7 @@ public class NotificationsDialog extends DialogFragment {
         }
         frequencyData.put("lastUpdated", System.currentTimeMillis());
 
-        Log.d("FrequencyDebug", "=== SAVING FREQUENCY TO FIRESTORE ===");
+        Log.d("FrequencyDebug", "SAVING FREQUENCY TO FIRESTORe");
         Log.d("FrequencyDebug", "User ID: " + userId);
         Log.d("FrequencyDebug", "Frequency: " + frequencyValue + " " + frequencyUnit);
 

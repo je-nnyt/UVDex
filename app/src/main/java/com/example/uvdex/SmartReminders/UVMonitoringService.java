@@ -30,7 +30,7 @@ import java.util.concurrent.TimeUnit;
 // Coordinate all monitoring and scheduling of notifications
 public class UVMonitoringService extends Service {
     private static final String TAG = "UVMonitoringService";
-    private static final int NOTIFICATION_ID = 123;
+    private static final int NOTIFICATION_ID =123;
     private static final String CHANNEL_ID = "uv_monitoring_channel";
     private static final String UV_SHARED_PREFS = "UVData";
     private static final String LATEST_UV_KEY = "latestUV";
@@ -118,7 +118,6 @@ public class UVMonitoringService extends Service {
                 return false;
             }
         }
-
         //all permissions are granted
         return true;
     }
